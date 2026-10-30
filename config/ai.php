@@ -130,9 +130,12 @@ foreach ($menu as $item) {
 $apiKey = getenv("OPENAI_API_KEY") ?: "";
 
 if (empty($apiKey)) {
+    $reply = resolveBaristaIntelligence($message, $menu);
+
     echo json_encode([
-        "reply" => "API Key AI belum diatur. Silakan periksa konfigurasi server."
+        "reply" => $reply
     ]);
+
     exit;
 }
 
