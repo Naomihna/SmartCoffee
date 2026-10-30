@@ -1,24 +1,20 @@
 <?php
-// ==========================================
-// KONEKSI DATABASE
-// ==========================================
-// File ini digunakan untuk menghubungkan
-// halaman SmartCoffee dengan database MySQL.
-require_once "config/database.php";
-?>
-
-<?php
 
 // ==========================================================
 // OLD MONEY COFFEE
-// SESSION CUSTOMER
+// HALAMAN UTAMA CUSTOMER
 // ==========================================================
 
 // Memanggil koneksi database
 require_once "config/database.php";
 
-// Memulai session
-session_start();
+// Memulai session (hanya jika belum aktif)
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Mengambil status login
+
 
 // Mengecek apakah user sudah login
 $isLogin = isset($_SESSION['user_id']);
@@ -1099,6 +1095,14 @@ function addToCart(productId) {
                 Menu
             </a>
 
+            <a href="user/keranjang.php">
+                Keranjang
+            </a>
+
+            <a href="user/ai-barista.php">
+                AI Barista ✨
+            </a>
+
             <a href="#about">
                 About
             </a>
@@ -1174,7 +1178,13 @@ function addToCart(productId) {
             </div>
 
 
-            <a href="user/profile.php">
+            <?php if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'admin'): ?>
+                <a href="admin/index.php" style="color: #a45d32; font-weight: bold;">
+                    📊 Dashboard Admin
+                </a>
+            <?php endif; ?>
+
+            <a href="user/profil.php">
                 👤 Profil Saya
             </a>
 
@@ -1443,7 +1453,7 @@ function addToCart(productId) {
 <button
     type="button"
     class="add-button"
-    onclick="addToCart(2)"
+    onclick="addToCart(1)"
 >
     +
 </button>
@@ -1492,7 +1502,7 @@ function addToCart(productId) {
     <button
         type="button"
         class="add-button"
-        onclick="addToCart(1)"
+        onclick="addToCart(2)"
     >
         +
     </button>
@@ -1543,7 +1553,7 @@ function addToCart(productId) {
                         <button
                             type="button"
                             class="add-button"
-                            onclick="addToCart(3)"
+                            onclick="addToCart(5)"
                         >
                             +
                         </button>
@@ -1588,12 +1598,12 @@ function addToCart(productId) {
 
             </p>
 
-            <a
-                href="user/rekomendasi.php"
-                class="ai-button"
-            >
-                Lihat Rekomendasi
-            </a>
+           <a
+    href="user/ai-barista.php"
+    class="ai-button"
+>
+    Chat dengan AI Barista 🤖
+</a>
 
         </div>
 

@@ -14,6 +14,7 @@
 // Karena index.php berada di dalam folder admin,
 // maka kita naik satu folder menggunakan ../
 require_once "../config/database.php";
+require_once "auth_check.php";
 
 
 // ==========================================================
@@ -110,7 +111,7 @@ $queryTerlaris = mysqli_query(
 
      WHERE transaksi.status = 'selesai'
 
-     GROUP BY products.id
+     GROUP BY products.id, products.name
 
      ORDER BY total_terjual DESC
 
@@ -213,6 +214,8 @@ $queryCustomerBaru = mysqli_query(
             padding: 30px 20px;
 
             color: white;
+
+            overflow-y: auto;
         }
 
 
@@ -840,6 +843,13 @@ $queryCustomerBaru = mysqli_query(
 
         </a>
 
+        <!-- Account -->
+        <div class="menu-title">
+            ACCOUNT
+        </div>
+        <a href="logout.php" style="color: #ff9d9d;">
+            🚪 Keluar (Logout)
+        </a>
 
     </aside>
 
@@ -877,9 +887,34 @@ $queryCustomerBaru = mysqli_query(
             </div>
 
 
-            <div class="admin">
+            <div style="display: flex; align-items: center; gap: 12px;">
 
-                👤 Admin
+                <div class="admin">
+
+                    👤 <?php echo htmlspecialchars($_SESSION['admin_name'] ?? 'Admin Old Money'); ?>
+
+                </div>
+
+                <a
+                    href="logout.php"
+                    style="
+                        background: #a45d32;
+                        color: white;
+                        padding: 10px 18px;
+                        border-radius: 20px;
+                        text-decoration: none;
+                        font-size: 13px;
+                        font-weight: bold;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 6px;
+                        transition: 0.2s;
+                    "
+                    onmouseover="this.style.background='#873e1c'"
+                    onmouseout="this.style.background='#a45d32'"
+                >
+                    🚪 Keluar (Logout)
+                </a>
 
             </div>
 

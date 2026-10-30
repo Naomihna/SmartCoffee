@@ -2,14 +2,26 @@
 
 // ==========================================================
 // OLD MONEY COFFEE
-// LOGIN CUSTOMER / ADMIN
+// LOGIN CUSTOMER
 // ==========================================================
 
 // Memanggil koneksi database
 require_once "config/database.php";
 
-// Memulai session
-session_start();
+// Memulai session (hanya jika belum aktif)
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Jika user sudah login, redirect ke halaman yang sesuai
+if (isset($_SESSION['user_id'])) {
+    if (isset($_SESSION['admin_id'])) {
+        header("Location: admin/index.php");
+    } else {
+        header("Location: index.php");
+    }
+    exit;
+}
 
 
 // ==========================================================
@@ -19,59 +31,42 @@ session_start();
 if (isset($_POST['login'])) {
 
     // Mengambil data form
-    $email = trim($_POST['email']);
+    $email    = trim($_POST['email']);
     $password = $_POST['password'];
 
-
-    // Mengamankan email
-    $email_safe = mysqli_real_escape_string(
-        $conn,
-        $email
-    );
-
-
-    // ======================================================
-    // MENCARI USER
-    // ======================================================
-
-    $query = mysqli_query(
-        $conn,
+    // Menggunakan prepared statement (lebih aman)
+    $stmt = $conn->prepare(
         "SELECT *
          FROM users
-         WHERE email = '$email_safe'
+         WHERE email = ?
          LIMIT 1"
     );
+    $stmt->bind_param("s", $email);
+    $stmt->execute();
+    $query = $stmt->get_result();
 
 
     // Mengecek apakah email ditemukan
-    if (mysqli_num_rows($query) === 1) {
+    if ($query->num_rows === 1) {
 
-        $user = mysqli_fetch_assoc($query);
+        $user = $query->fetch_assoc();
 
 
         // ==================================================
         // CEK PASSWORD
         // ==================================================
 
-        if (
-            password_verify(
-                $password,
-                $user['password']
-            )
-        ) {
+        if (password_verify($password, $user['password'])) {
 
 
             // ==================================================
             // SIMPAN DATA USER KE SESSION
             // ==================================================
 
-            $_SESSION['user_id'] = $user['id'];
-
-            $_SESSION['user_name'] = $user['name'];
-
+            $_SESSION['user_id']    = $user['id'];
+            $_SESSION['user_name']  = $user['name'];
             $_SESSION['user_email'] = $user['email'];
-
-            $_SESSION['user_role'] = $user['role'];
+            $_SESSION['user_role']  = $user['role'];
 
 
             // ==================================================
@@ -80,17 +75,21 @@ if (isset($_POST['login'])) {
 
             if ($user['role'] === 'admin') {
 
+                // Set session admin agar auth_check.php admin mengenali
+                $_SESSION['admin_id']   = $user['id'];
+                $_SESSION['admin_name'] = $user['name'];
+
                 // Admin masuk dashboard
-                header(
-                    "Location: admin/index.php"
-                );
+                header("Location: admin/index.php");
 
             } else {
 
+                // Pastikan session admin bersih jika login sebagai customer
+                unset($_SESSION['admin_id']);
+                unset($_SESSION['admin_name']);
+
                 // Customer masuk home
-                header(
-                    "Location: index.php"
-                );
+                header("Location: index.php");
 
             }
 
@@ -450,6 +449,23 @@ if (isset($_POST['login'])) {
         <?php endif; ?>
 
 
+        <!-- Pesan Logout Berhasil -->
+
+        <?php if (
+            isset($_GET['status']) &&
+            $_GET['status'] === 'logout'
+        ): ?>
+
+            <div class="success">
+
+                ✅ Anda telah berhasil keluar.
+                Silakan login kembali.
+
+            </div>
+
+        <?php endif; ?>
+
+
         <!-- ==================================================
              PESAN ERROR
         ================================================== -->
@@ -549,6 +565,9 @@ if (isset($_POST['login'])) {
             ← Kembali ke Home
 
         </a>
+
+
+
 
 
     </div>

@@ -7,6 +7,7 @@
 
 // Memanggil koneksi database
 require_once "../config/database.php";
+require_once "auth_check.php";
 
 
 // ==========================================================
@@ -781,6 +782,14 @@ $queryProduk = mysqli_query(
 
         <a href="laporan.php">
             📋 Laporan
+        </a>
+
+        <div class="menu-title">
+            ACCOUNT
+        </div>
+
+        <a href="logout.php" style="color: #ff9d9d;">
+            🚪 Keluar (Logout)
         </a>
 
     </aside>

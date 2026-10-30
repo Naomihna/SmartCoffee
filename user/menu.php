@@ -668,6 +668,14 @@ $queryProduk = mysqli_query(
                 Menu
             </a>
 
+            <a href="keranjang.php">
+                Keranjang
+            </a>
+
+            <a href="ai-barista.php">
+                AI Barista ✨
+            </a>
+
             <a href="../index.php#about">
                 About
             </a>
@@ -947,52 +955,35 @@ $queryProduk = mysqli_query(
      TOMBOL BELI
 ================================================== -->
 
-<?php if ($produk['stock'] > 0): ?>
+    <?php if ($produk['stock'] > 0): ?>
 
-    <!-- ==================================================
-         CEK STATUS LOGIN
-    ================================================== -->
+        <?php if ($isLogin): ?>
 
-    <?php if ($isLogin): ?>
+            <!-- Sudah login: langsung tambah ke keranjang -->
+            <a
+                href="keranjang.php?action=add&id=<?= $produk['id']; ?>"
+                class="buy-button"
+            >
+                + Keranjang
+            </a>
 
-        <!-- Customer sudah login -->
-        <!-- Langsung menuju detail produk -->
+        <?php else: ?>
 
-        <a
-            href="detail_produk.php?id=<?= $produk['id']; ?>"
-            class="buy-button"
-        >
-            Beli
-        </a>
+            <!-- Belum login: ke halaman login -->
+            <a
+                href="../login.php"
+                class="buy-button"
+            >
+                Login untuk Beli
+            </a>
+
+        <?php endif; ?>
 
     <?php else: ?>
 
-        <!-- Customer belum login -->
-        <!-- Arahkan ke halaman login -->
-
-        <a
-            href="../login.php"
-            class="buy-button"
-        >
-            Login untuk Beli
-        </a>
+        <span class="buy-button buy-disabled">Habis</span>
 
     <?php endif; ?>
-
-
-<?php else: ?>
-
-    <!-- ==================================================
-         PRODUK HABIS
-    ================================================== -->
-
-    <span
-        class="buy-button buy-disabled"
-    >
-        Habis
-    </span>
-
-<?php endif; ?>
 
 
                         </div>
