@@ -238,6 +238,35 @@ $queryReviews = mysqli_query($conn, "
 
 </div>
 
+<footer id="contact" style="background: #23160e; color: white; padding: 55px 7% 35px; text-align: center; border-top: 1px solid #3d2719;">
+    <div style="max-width: 850px; margin: 0 auto;">
+        <div style="font-family: Georgia, serif; font-size: 24px; font-weight: bold; margin-bottom: 8px; color: #fffaf4;">
+            ☕ Old Money Coffee
+        </div>
+        <p style="color: #bfa99b; font-size: 13.5px; margin-bottom: 25px;">
+            Smart Multimedia Coffee Shop — Premium Taste, Classy Atmosphere
+        </p>
+
+        <div style="display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 30px;">
+            <a href="https://instagram.com/oldmoneycoffee" target="_blank" rel="noopener noreferrer" 
+               style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 10px 18px; border-radius: 25px; color: #fffaf4; text-decoration: none; font-size: 13px;">
+                <span>📸</span> <strong>@oldmoneycoffee</strong>
+            </a>
+            <a href="tel:+6281234567890" 
+               style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 10px 18px; border-radius: 25px; color: #fffaf4; text-decoration: none; font-size: 13px;">
+                <span>📞</span> <strong>+62 812-3456-7890</strong>
+            </a>
+            <a href="mailto:contact@oldmoneycoffee.com" 
+               style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 10px 18px; border-radius: 25px; color: #fffaf4; text-decoration: none; font-size: 13px;">
+                <span>✉️</span> <strong>contact@oldmoneycoffee.com</strong>
+            </a>
+        </div>
+
+        <p style="color: #796659; font-size: 11.5px; margin: 0; padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.08);">
+            © 2026 OldMoneyCoffee. All Rights Reserved.
+        </p>
+    </div>
+</footer>
 </body>
 </html>
 

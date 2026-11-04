@@ -1766,19 +1766,69 @@ function addToCart(productId) {
          FOOTER
     =========================================== -->
 
-    <footer id="contact">
+    <footer id="contact" style="background: #23160e; color: white; padding: 60px 7% 40px; text-align: center; border-top: 1px solid #3d2719; scroll-margin-top: 60px;">
 
-        <div class="footer-logo">
-            ☕ SmartCoffee
+        <div style="max-width: 850px; margin: 0 auto;">
+            <!-- Brand -->
+            <div class="footer-logo" style="font-family: Georgia, serif; font-size: 26px; font-weight: bold; margin-bottom: 8px; color: #fffaf4;">
+                ☕ Old Money Coffee
+            </div>
+            <p style="color: #bfa99b; font-size: 14px; margin-bottom: 30px;">
+                Smart Multimedia Coffee Shop — Premium Taste, Classy Atmosphere
+            </p>
+
+            <!-- Contact Cards -->
+            <div style="display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 35px;">
+                
+                <!-- Instagram -->
+                <a href="https://instagram.com/oldmoneycoffee" target="_blank" rel="noopener noreferrer" 
+                   style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 12px 22px; border-radius: 30px; color: #fffaf4; text-decoration: none; font-size: 13.5px; transition: 0.3s;"
+                   onmouseover="this.style.background='rgba(233,201,167,0.15)'; this.style.borderColor='#e9c9a7';"
+                   onmouseout="this.style.background='rgba(255,255,255,0.06)'; this.style.borderColor='rgba(255,255,255,0.12)';">
+                    <span style="font-size: 18px;">📸</span>
+                    <div style="text-align: left;">
+                        <span style="display: block; font-size: 10px; color: #a08c7e; text-transform: uppercase; letter-spacing: 1px;">Instagram</span>
+                        <strong>@oldmoneycoffee</strong>
+                    </div>
+                </a>
+
+                <!-- Telepon / WhatsApp -->
+                <a href="tel:+6281234567890" 
+                   style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 12px 22px; border-radius: 30px; color: #fffaf4; text-decoration: none; font-size: 13.5px; transition: 0.3s;"
+                   onmouseover="this.style.background='rgba(233,201,167,0.15)'; this.style.borderColor='#e9c9a7';"
+                   onmouseout="this.style.background='rgba(255,255,255,0.06)'; this.style.borderColor='rgba(255,255,255,0.12)';">
+                    <span style="font-size: 18px;">📞</span>
+                    <div style="text-align: left;">
+                        <span style="display: block; font-size: 10px; color: #a08c7e; text-transform: uppercase; letter-spacing: 1px;">Telepon / WA</span>
+                        <strong>+62 812-3456-7890</strong>
+                    </div>
+                </a>
+
+                <!-- Email Dummy -->
+                <a href="mailto:contact@oldmoneycoffee.com" 
+                   style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 12px 22px; border-radius: 30px; color: #fffaf4; text-decoration: none; font-size: 13.5px; transition: 0.3s;"
+                   onmouseover="this.style.background='rgba(233,201,167,0.15)'; this.style.borderColor='#e9c9a7';"
+                   onmouseout="this.style.background='rgba(255,255,255,0.06)'; this.style.borderColor='rgba(255,255,255,0.12)';">
+                    <span style="font-size: 18px;">✉️</span>
+                    <div style="text-align: left;">
+                        <span style="display: block; font-size: 10px; color: #a08c7e; text-transform: uppercase; letter-spacing: 1px;">Email Resmi</span>
+                        <strong>contact@oldmoneycoffee.com</strong>
+                    </div>
+                </a>
+
+            </div>
+
+            <!-- Info Tambahan -->
+            <div style="color: #9f8c7f; font-size: 12.5px; margin-bottom: 25px; line-height: 1.6;">
+                📍 Jl. Old Money Heritage No. 10, Jakarta Selatan &nbsp;|&nbsp; ⏰ Buka Setiap Hari: 08.00 - 22.00 WIB
+            </div>
+
+            <div style="border-top: 1px solid rgba(255,255,255,0.08); padding-top: 20px;">
+                <p class="copyright" style="color: #796659; font-size: 11.5px; margin: 0;">
+                    © 2026 OldMoneyCoffee. All Rights Reserved.
+                </p>
+            </div>
         </div>
-
-        <p>
-            Smart Multimedia Coffee Shop
-        </p>
-
-        <p class="copyright">
-            © 2026 OldMoneyCoffee. All Rights Reserved.
-        </p>
 
     </footer>
 
