@@ -22,6 +22,31 @@ $isLogin = isset($_SESSION['user_id']);
 // Mengambil nama user dari session
 $userName = $_SESSION['user_name'] ?? '';
 
+// Ambil 3 produk populer langsung dari database agar gambar & data selalu sinkron dengan halaman Menu
+$queryPopular = mysqli_query($conn, "
+    SELECT p.*, c.name AS category_name,
+           COALESCE(
+               (SELECT ROUND(AVG(rating), 1) FROM rating_produk WHERE produk_id = p.id),
+               p.rating,
+               5.0
+           ) AS display_rating,
+           (SELECT COUNT(*) FROM rating_produk WHERE produk_id = p.id) AS review_count
+    FROM products p
+    LEFT JOIN categories c ON c.id = p.category_id
+    ORDER BY p.id ASC
+    LIMIT 3
+");
+
+// Ambil ulasan & rating terbaru dari customer untuk ditampilkan di dashboard user
+$queryReviews = mysqli_query($conn, "
+    SELECT r.*, u.name AS user_name, p.name AS product_name, p.image AS product_image
+    FROM rating_produk r
+    LEFT JOIN users u ON u.id = r.customer_id
+    LEFT JOIN products p ON p.id = r.produk_id
+    ORDER BY r.id DESC
+    LIMIT 6
+");
+
 ?>
 
 <!DOCTYPE html>
@@ -1099,6 +1124,10 @@ function addToCart(productId) {
                 Keranjang
             </a>
 
+            <a href="#rating">
+                Rating ⭐
+            </a>
+
             <a href="user/ai-barista.php">
                 AI Barista ✨
             </a>
@@ -1186,6 +1215,10 @@ function addToCart(productId) {
 
             <a href="user/profil.php">
                 👤 Profil Saya
+            </a>
+
+            <a href="#rating">
+                ⭐ Rating & Ulasan
             </a>
 
 
@@ -1411,159 +1444,225 @@ function addToCart(productId) {
         </div>
 
 
-        <!-- Produk -->
+        <!-- Produk Populer dari Database (Selalu Sinkron dengan Menu) -->
         <div class="product-grid">
 
+            <?php if ($queryPopular && mysqli_num_rows($queryPopular) > 0): ?>
+                <?php while ($prod = mysqli_fetch_assoc($queryPopular)): ?>
+                    <div class="product-card">
 
-            <!-- ==========================
-                 CAPPUCCINO
-            =========================== -->
+                        <div class="product-image">
+                            <img
+                                src="<?= htmlspecialchars(!empty($prod['image']) ? $prod['image'] : 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=700&q=80') ?>"
+                                alt="<?= htmlspecialchars($prod['name']) ?>"
+                            >
+                        </div>
 
-            <div class="product-card">
+                        <div class="product-info">
 
-                <div class="product-image">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span class="product-category" style="margin-bottom: 0;">
+                                    <?= htmlspecialchars($prod['category_name'] ?? 'COFFEE') ?>
+                                </span>
+                                <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: bold; color: #b4691e; background: #fff4e6; border: 1px solid #fae1c5; padding: 2px 8px; border-radius: 12px;">
+                                    ⭐ <?= number_format((float) ($prod['display_rating'] > 0 ? $prod['display_rating'] : 5.0), 1) ?>
+                                    <?php if (!empty($prod['review_count']) && $prod['review_count'] > 0): ?>
+                                        <span style="font-size: 10px; color: #8c6d53; font-weight: normal;">(<?= $prod['review_count'] ?>)</span>
+                                    <?php endif; ?>
+                                </span>
+                            </div>
 
-                    <img
-                        src="https://images.unsplash.com/photo-1572449043416-55f4685c9bb7?auto=format&fit=crop&w=700&q=80"
-                        alt="Cappuccino"
-                    >
+                            <h3>
+                                <?= htmlspecialchars($prod['name']) ?>
+                            </h3>
 
-                </div>
+                            <p>
+                                <?= htmlspecialchars($prod['description'] ?? 'Espresso dengan susu dan foam yang creamy.') ?>
+                            </p>
 
-                <div class="product-info">
+                            <div class="product-bottom">
+                                <span class="product-price">
+                                    Rp<?= number_format($prod['price'], 0, ',', '.') ?>
+                                </span>
 
-                    <div class="product-category">
-                        COFFEE
+                                <button
+                                    type="button"
+                                    class="add-button"
+                                    onclick="addToCart(<?= (int) $prod['id'] ?>)"
+                                >
+                                    +
+                                </button>
+                            </div>
+
+                        </div>
+
                     </div>
+                <?php endwhile; ?>
+            <?php else: ?>
+                <p style="grid-column: 1 / -1; text-align: center; color: #806f63;">Belum ada menu populer.</p>
+            <?php endif; ?>
 
-                    <h3>
-                        Cappuccino
-                    </h3>
+        </div>
 
-                    <p>
-                        Espresso dengan susu dan
-                        foam yang creamy.
-                    </p>
+    </section>
 
-                  <div class="product-bottom">
+    <!-- ==========================================
+         HASIL RATING & ULASAN PELANGGAN
+    =========================================== -->
+        <section class="reviews-section" id="rating" style="padding: 75px 7%; background: #fffaf4; border-top: 1px solid #eadccd; border-bottom: 1px solid #eadccd; scroll-margin-top: 60px;">
 
-    <span class="product-price">
-        Rp22.000
-    </span>
-<button
-    type="button"
-    class="add-button"
-    onclick="addToCart(1)"
->
-    +
-</button>
+        <div class="section-heading" style="text-align: center; margin-bottom: 45px;">
+            <p class="section-label" style="color: #a45d32; font-size: 11px; font-weight: bold; letter-spacing: 3px; margin-bottom: 8px;">
+                CUSTOMER EXPERIENCES
+            </p>
+            <h2 style="font-family: Georgia, serif; font-size: 38px; color: #3b2519; margin-bottom: 10px;">
+                Hasil Rating & Ulasan <span>Pelanggan ⭐</span>
+            </h2>
+            <p style="color: #806f63; font-size: 14.5px; max-width: 580px; margin: 0 auto 16px; line-height: 1.6;">
+                Cita rasa kopi terbaik dan pengalaman nyata yang dirasakan oleh pelanggan setia Old Money Coffee.
+            </p>
 
-</div>
-                </div>
-
+            <div style="display: inline-flex; align-items: center; gap: 12px; background: white; border: 1px solid #ebdcd0; padding: 8px 22px; border-radius: 30px; box-shadow: 0 4px 15px rgba(65,38,20,0.04);">
+                <span style="font-size: 17px; color: #e8a930; font-weight: bold;">⭐ 4.8 / 5.0</span>
+                <span style="color: #806f63; font-size: 13px;">Kepuasan Pelanggan</span>
+                <a href="user/rating.php" style="color: #a45d32; font-size: 12.5px; font-weight: bold; text-decoration: none; padding-left: 6px; border-left: 1px solid #ebdcd0;">
+                    Lihat Semua Ulasan →
+                </a>
             </div>
+        </div>
 
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; max-width: 1150px; margin: 0 auto;">
 
-            <!-- ==========================
-                 CAFE LATTE
-            =========================== -->
+            <?php if ($queryReviews && mysqli_num_rows($queryReviews) > 0): ?>
+                <?php while ($rev = mysqli_fetch_assoc($queryReviews)): ?>
+                    <div style="background: white; border: 1px solid #eadccd; border-radius: 20px; padding: 25px; box-shadow: 0 6px 20px rgba(75, 46, 31, 0.04); display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s;"
+                         onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 12px 28px rgba(75,46,31,0.08)';"
+                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 6px 20px rgba(75,46,31,0.04)';">
 
-            <div class="product-card">
+                        <div>
+                            <!-- Header Reviewer -->
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #4b2e1f; color: #fffaf4; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-weight: bold; font-size: 18px; flex-shrink: 0;">
+                                        <?= strtoupper(substr($rev['user_name'] ?? 'P', 0, 1)) ?>
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: bold; font-size: 15px; color: #3b2519;">
+                                            <?= htmlspecialchars($rev['user_name'] ?? 'Customer') ?>
+                                        </div>
+                                        <div style="font-size: 11px; color: #2e7d32; font-weight: 600;">
+                                            ✓ Verified Buyer
+                                        </div>
+                                    </div>
+                                </div>
 
-                <div class="product-image">
+                                <!-- Stars -->
+                                <div style="color: #e8a930; font-size: 16px; letter-spacing: 2px;">
+                                    <?= str_repeat('★', (int) $rev['rating']) . str_repeat('☆', 5 - (int) $rev['rating']) ?>
+                                </div>
+                            </div>
 
-                    <img
-                        src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=700&q=80"
-                        alt="Cafe Latte"
-                    >
+                            <!-- Isi Ulasan -->
+                            <p style="color: #4b382a; font-size: 14px; line-height: 1.6; font-style: italic; margin-bottom: 18px; background: #fffdfa; padding: 12px 14px; border-radius: 10px; border: 1px solid #f4ebe1;">
+                                "<?= htmlspecialchars($rev['ulasan'] ?: 'Memberikan rating ' . $rev['rating'] . ' bintang untuk menu ini.') ?>"
+                            </p>
+                        </div>
 
-                </div>
-
-                <div class="product-info">
-
-                    <div class="product-category">
-                        COFFEE
-                    </div>
-
-                    <h3>
-                        Cafe Latte
-                    </h3>
-
-                    <p>
-                        Espresso dengan susu
-                        yang lembut dan creamy.
-                    </p>
-<div class="product-bottom">
-
-    <span class="product-price">
-        Rp22.000
-    </span>
-
-    <button
-        type="button"
-        class="add-button"
-        onclick="addToCart(2)"
-    >
-        +
-    </button>
-
-</div>
-
-                </div>
-
-            </div>
-
-
-            <!-- ==========================
-                 MATCHA LATTE
-            =========================== -->
-
-            <div class="product-card">
-
-                <div class="product-image">
-
-                    <img
-                        src="https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=700&q=80"
-                        alt="Matcha Latte"
-                    >
-
-                </div>
-
-                <div class="product-info">
-
-                    <div class="product-category">
-                        NON-COFFEE
-                    </div>
-
-                    <h3>
-                        Matcha Latte
-                    </h3>
-
-                    <p>
-                        Matcha dengan susu creamy
-                        dan rasa yang lembut.
-                    </p>
-
-                    <div class="product-bottom">
-
-                        <span class="product-price">
-                            Rp25.000
-                        </span>
-
-                        <button
-                            type="button"
-                            class="add-button"
-                            onclick="addToCart(5)"
-                        >
-                            +
-                        </button>
+                        <!-- Footer Review (Produk & Tanggal) -->
+                        <div style="padding-top: 14px; border-top: 1px solid #f2e8dc; display: flex; align-items: center; justify-content: space-between; font-size: 12px;">
+                            <span style="font-weight: bold; color: #a45d32; display: inline-flex; align-items: center; gap: 8px;">
+                                <?php if (!empty($rev['product_image'])): ?>
+                                    <img src="<?= htmlspecialchars($rev['product_image']) ?>" alt="<?= htmlspecialchars($rev['product_name']) ?>" style="width: 26px; height: 26px; border-radius: 6px; object-fit: cover;">
+                                <?php endif; ?>
+                                <span>☕ <?= htmlspecialchars($rev['product_name'] ?? 'Menu Kopi') ?></span>
+                            </span>
+                            <span style="color: #a09083;">
+                                <?= !empty($rev['created_at']) ? date('d M Y', strtotime($rev['created_at'])) : 'Baru saja' ?>
+                            </span>
+                        </div>
 
                     </div>
-
+                <?php endwhile; ?>
+            <?php else: ?>
+                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: white; border: 1px dashed #dfd0c3; border-radius: 16px; color: #806f63;">
+                    ☕ Belum ada ulasan yang masuk. Jadilah yang pertama memberikan rating setelah memesan!
                 </div>
+            <?php endif; ?>
 
-            </div>
+        </div>
 
+        <div style="text-align: center; margin-top: 38px;">
+            <a href="user/rating.php" style="display: inline-block; background: #4b2e1f; color: white; padding: 13px 32px; border-radius: 25px; text-decoration: none; font-weight: bold; font-size: 13.5px; transition: 0.2s;"
+               onmouseover="this.style.background='#7b4a2d';"
+               onmouseout="this.style.background='#4b2e1f';">
+                ⭐ Buka Halaman Rating & Ulasan Lengkap →
+            </a>
+        </div>
+
+        <div class="section-heading" style="text-align: center; margin-bottom: 40px;">
+            <p class="section-label" style="color: #a45d32; font-size: 11px; font-weight: bold; letter-spacing: 3px; margin-bottom: 8px;">
+                CUSTOMER REVIEWS
+            </p>
+            <h2 style="font-family: Georgia, serif; font-size: 36px; color: #3b2519;">
+                Hasil Rating & Ulasan <span>Pelanggan ⭐</span>
+            </h2>
+            <p style="color: #806f63; font-size: 14px; max-width: 580px; margin: 12px auto 0; line-height: 1.6;">
+                Lihat apa kata para penikmat kopi mengenai cita rasa menu dan pengalaman mereka di Old Money Coffee.
+            </p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
+
+            <?php if ($queryReviews && mysqli_num_rows($queryReviews) > 0): ?>
+                <?php while ($rev = mysqli_fetch_assoc($queryReviews)): ?>
+                    <div style="background: white; border: 1px solid #eadccd; border-radius: 18px; padding: 24px; box-shadow: 0 8px 24px rgba(75, 46, 31, 0.04); display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s;">
+
+                        <div>
+                            <!-- Header Reviewer -->
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #4b2e1f; color: #fffaf4; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-weight: bold; font-size: 18px; flex-shrink: 0;">
+                                        <?= strtoupper(substr($rev['user_name'] ?? 'P', 0, 1)) ?>
+                                    </div>
+                                    <div>
+                                        <div style="font-weight: bold; font-size: 15px; color: #3b2519;">
+                                            <?= htmlspecialchars($rev['user_name'] ?? 'Customer') ?>
+                                        </div>
+                                        <div style="font-size: 11px; color: #2e7d32; font-weight: 600;">
+                                            ✓ Verified Customer
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Stars -->
+                                <div style="color: #e8a930; font-size: 16px; letter-spacing: 2px;">
+                                    <?= str_repeat('★', (int) $rev['rating']) . str_repeat('☆', 5 - (int) $rev['rating']) ?>
+                                </div>
+                            </div>
+
+                            <!-- Isi Ulasan -->
+                            <p style="color: #4b382a; font-size: 14px; line-height: 1.6; font-style: italic; margin-bottom: 18px;">
+                                "<?= htmlspecialchars($rev['ulasan'] ?: 'Memberikan rating ' . $rev['rating'] . ' bintang untuk menu ini.') ?>"
+                            </p>
+                        </div>
+
+                        <!-- Footer Review (Produk & Tanggal) -->
+                        <div style="padding-top: 14px; border-top: 1px solid #f2e8dc; display: flex; align-items: center; justify-content: space-between; font-size: 12px;">
+                            <span style="font-weight: bold; color: #a45d32; display: inline-flex; align-items: center; gap: 5px;">
+                                ☕ <?= htmlspecialchars($rev['product_name'] ?? 'Menu Kopi') ?>
+                            </span>
+                            <span style="color: #a09083;">
+                                <?= !empty($rev['created_at']) ? date('d M Y', strtotime($rev['created_at'])) : 'Baru saja' ?>
+                            </span>
+                        </div>
+
+                    </div>
+                <?php endwhile; ?>
+            <?php else: ?>
+                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: white; border: 1px dashed #dfd0c3; border-radius: 16px; color: #806f63;">
+                    ☕ Belum ada ulasan yang masuk. Jadilah yang pertama memberikan rating setelah memesan!
+                </div>
+            <?php endif; ?>
 
         </div>
 

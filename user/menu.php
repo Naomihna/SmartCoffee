@@ -672,6 +672,10 @@ $queryProduk = mysqli_query(
                 Keranjang
             </a>
 
+            <a href="rating.php">
+                Rating ⭐
+            </a>
+
             <a href="ai-barista.php">
                 AI Barista ✨
             </a>

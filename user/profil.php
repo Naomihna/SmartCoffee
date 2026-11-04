@@ -33,6 +33,12 @@ $qTrx->bind_param("i", $userId);
 $qTrx->execute();
 $trxStats = $qTrx->get_result()->fetch_assoc();
 
+// Ambil riwayat rating customer ini
+$qMyRatings = $conn->prepare("SELECT r.*, p.name AS product_name, p.image AS product_image FROM rating_produk r JOIN products p ON p.id = r.produk_id WHERE r.customer_id = ? ORDER BY r.id DESC");
+$qMyRatings->bind_param("i", $userId);
+$qMyRatings->execute();
+$myRatings = $qMyRatings->get_result();
+
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -97,7 +103,7 @@ $trxStats = $qTrx->get_result()->fetch_assoc();
             </div>
         </div>
 
-        <div class="stats-grid">
+        <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr;">
             <div class="stat-box">
                 <div class="stat-value"><?= (int) ($trxStats['total_trx'] ?? 0) ?></div>
                 <div class="stat-label">Total Pesanan</div>
@@ -105,6 +111,10 @@ $trxStats = $qTrx->get_result()->fetch_assoc();
             <div class="stat-box">
                 <div class="stat-value">Rp<?= number_format($trxStats['total_spent'] ?? 0, 0, ',', '.') ?></div>
                 <div class="stat-label">Total Belanja</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value"><?= $myRatings ? $myRatings->num_rows : 0 ?></div>
+                <div class="stat-label">Rating Diberikan</div>
             </div>
         </div>
 
@@ -116,6 +126,36 @@ $trxStats = $qTrx->get_result()->fetch_assoc();
         <div class="info-group">
             <div class="info-label">Terdaftar Sejak</div>
             <div class="info-value"><?= date('d F Y', strtotime($user['created_at'])) ?></div>
+        </div>
+
+                <!-- Riwayat Rating Customer -->
+        <div style="margin-top: 25px; padding-top: 25px; border-top: 1px solid #eadccd;">
+            <div class="info-label" style="margin-bottom: 12px;">⭐ Ulasan & Rating Saya (<?= $myRatings ? $myRatings->num_rows : 0 ?>)</div>
+            
+            <?php if ($myRatings && $myRatings->num_rows > 0): ?>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <?php while ($r = $myRatings->fetch_assoc()): ?>
+                        <div style="background: white; border: 1px solid #ebdcd0; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <img src="<?= htmlspecialchars($r['product_image'] ?: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=100') ?>" 
+                                     alt="<?= htmlspecialchars($r['product_name']) ?>"
+                                     style="width: 42px; height: 42px; object-fit: cover; border-radius: 8px; border: 1px solid #eadccd;">
+                                <div>
+                                    <div style="font-weight: bold; font-size: 14px; color: #3b2519;"><?= htmlspecialchars($r['product_name']) ?></div>
+                                    <div style="font-size: 12px; color: #806f63; font-style: italic;">"<?= htmlspecialchars($r['ulasan'] ?: 'Tanpa ulasan tertulis') ?>"</div>
+                                </div>
+                            </div>
+                            <div style="color: #e8a930; font-size: 14px; letter-spacing: 1px; white-space: nowrap;">
+                                <?= str_repeat('★', (int)$r['rating']) . str_repeat('☆', 5 - (int)$r['rating']) ?>
+                            </div>
+                        </div>
+                    <?php endwhile; ?>
+                </div>
+            <?php else: ?>
+                <div style="background: white; border: 1px dashed #dfd0c3; border-radius: 12px; padding: 16px; text-align: center; font-size: 12px; color: #806f63;">
+                    Belum ada ulasan yang kamu berikan. Berikan rating setelah memesan kopi! ☕
+                </div>
+            <?php endif; ?>
         </div>
 
         <div class="action-buttons">

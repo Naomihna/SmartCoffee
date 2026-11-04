@@ -21,7 +21,7 @@ $menus = [
         'category' => 'coffee',
         'price' => 22000,
         'description' => 'Espresso dengan susu dan foam yang creamy.',
-        'image' => 'https://images.unsplash.com/photo-1572449043416-55f4685c9bb7?auto=format&fit=crop&w=700&q=80'
+        'image' => 'https://www.allrecipes.com/thmb/BmpkR1pEH4WBzHgoH-oMQloHZi8=/750x0/filters:no_upscale():max_bytes(150000):strip_icc():format(webp)/8624835-how-to-make-a-cappuccino-beauty-4x3-0301-13d55eaad60b42058f24369c292d4ccb.jpg'
     ],
 
     [
