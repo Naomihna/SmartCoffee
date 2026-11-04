@@ -91,6 +91,7 @@ $queryPesanan = mysqli_query(
         transaksi.id,
         transaksi.total,
         transaksi.status,
+        transaksi.catatan,
         transaksi.created_at,
         users.name AS customer_name,
         users.email AS customer_email
@@ -134,30 +135,45 @@ $statDibatalkan = mysqli_fetch_assoc(mysqli_query(
 // DATA DETAIL PESANAN (untuk modal)
 // ==========================================================
 
-$detailData = [];
+$detailData   = [];
+$detailCatatan = '';
+$ratingData   = [];
 
 if (isset($_GET['detail'])) {
 
     $detailId = (int) $_GET['detail'];
 
+    // Ambil item pesanan + rating dari customer
     $queryDetail = mysqli_query(
         $conn,
         "SELECT
             products.name AS product_name,
+            products.id   AS product_id,
             products.image,
             detail_transaksi.jumlah,
             detail_transaksi.harga,
-            (detail_transaksi.jumlah * detail_transaksi.harga)
-                AS subtotal
+            (detail_transaksi.jumlah * detail_transaksi.harga) AS subtotal,
+            rating_produk.rating,
+            rating_produk.ulasan
          FROM detail_transaksi
          LEFT JOIN products
-         ON products.id = detail_transaksi.produk_id
+            ON products.id = detail_transaksi.produk_id
+         LEFT JOIN transaksi
+            ON transaksi.id = detail_transaksi.transaksi_id
+         LEFT JOIN rating_produk
+            ON rating_produk.produk_id = detail_transaksi.produk_id
+            AND rating_produk.customer_id = transaksi.customer_id
          WHERE detail_transaksi.transaksi_id = $detailId"
     );
 
     while ($row = mysqli_fetch_assoc($queryDetail)) {
-
         $detailData[] = $row;
+    }
+
+    // Ambil catatan pesanan
+    $qCatatan = mysqli_query($conn, "SELECT catatan FROM transaksi WHERE id = $detailId");
+    if ($qCatatan && mysqli_num_rows($qCatatan) > 0) {
+        $detailCatatan = mysqli_fetch_assoc($qCatatan)['catatan'] ?? '';
     }
 }
 
@@ -906,6 +922,7 @@ if (isset($_GET['detail'])) {
                         <th>#ID</th>
                         <th>Customer</th>
                         <th>Total</th>
+                        <th>Catatan</th>
                         <th>Status</th>
                         <th>Tanggal</th>
                         <th>Ubah Status</th>
@@ -969,6 +986,19 @@ if (isset($_GET['detail'])) {
                                     );
                                     ?>
                                 </strong>
+                            </td>
+
+
+                            <!-- Catatan -->
+                            <td>
+                                <?php if (!empty($pesanan['catatan'])): ?>
+                                    <span title="<?php echo htmlspecialchars($pesanan['catatan']); ?>"
+                                          style="display:inline-block;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help;color:#a45d32;font-size:12px;">
+                                        📝 <?php echo htmlspecialchars($pesanan['catatan']); ?>
+                                    </span>
+                                <?php else: ?>
+                                    <span style="color:#ccc;font-size:11px;">—</span>
+                                <?php endif; ?>
                             </td>
 
 
@@ -1098,7 +1128,7 @@ if (isset($_GET['detail'])) {
                     ?>
 
                         <tr>
-                            <td colspan="7" style="text-align:center; color:#806f63;">
+                            <td colspan="8" style="text-align:center; color:#806f63;">
                                 Belum ada pesanan.
                             </td>
                         </tr>
@@ -1127,6 +1157,13 @@ if (isset($_GET['detail'])) {
 
                 <h2>Detail Pesanan #<?php echo (int) $_GET['detail']; ?></h2>
 
+                <?php if (!empty($detailCatatan)): ?>
+                <div style="background:#fff8f0;border:1px solid #e9c9a7;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:13px;">
+                    <strong style="color:#a45d32;">📝 Catatan dari customer:</strong><br>
+                    <span style="color:#4b2e1f;"><?php echo htmlspecialchars($detailCatatan); ?></span>
+                </div>
+                <?php endif; ?>
+
                 <table>
 
                     <thead>
@@ -1135,6 +1172,7 @@ if (isset($_GET['detail'])) {
                             <th>Jumlah</th>
                             <th>Harga Satuan</th>
                             <th>Subtotal</th>
+                            <th>Rating</th>
                         </tr>
                     </thead>
 
@@ -1172,6 +1210,18 @@ if (isset($_GET['detail'])) {
                                         );
                                         ?>
                                     </strong>
+                                </td>
+                                <td>
+                                    <?php if (!empty($item['rating'])): ?>
+                                        <span style="color:#e8a930;font-size:14px;">
+                                            <?php echo str_repeat('★', (int)$item['rating']) . str_repeat('☆', 5 - (int)$item['rating']); ?>
+                                        </span>
+                                        <?php if (!empty($item['ulasan'])): ?>
+                                        <br><small style="color:#806f63;">"<?php echo htmlspecialchars($item['ulasan']); ?>"</small>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <span style="color:#ccc;font-size:12px;">Belum dirating</span>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
 

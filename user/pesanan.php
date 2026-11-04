@@ -13,15 +13,48 @@ if (!isset($_SESSION['user_id'])) {
     exit;
 }
 
-if (empty($_SESSION['cart'])) {
-    header("Location: keranjang.php");
-    exit;
-}
-
 require_once "../config/database.php";
 
 $userName = $_SESSION['user_name'] ?? '';
 $userId   = $_SESSION['user_id'];
+
+// ==========================================================
+// HANDLE AJAX RATING SUBMIT
+// ==========================================================
+
+if (isset($_POST['action']) && $_POST['action'] === 'submit_rating') {
+    header('Content-Type: application/json');
+    $transaksiId = (int) ($_POST['transaksi_id'] ?? 0);
+    $produkId    = (int) ($_POST['produk_id'] ?? 0);
+    $rating      = (int) ($_POST['rating'] ?? 0);
+    $ulasan      = trim($_POST['ulasan'] ?? '');
+
+    if ($produkId < 1 || $rating < 1 || $rating > 5) {
+        echo json_encode(['ok' => false, 'msg' => 'Data tidak valid']);
+        exit;
+    }
+
+    // Upsert ke rating_produk (ON DUPLICATE KEY karena unique_customer_produk)
+    $rStmt = $conn->prepare(
+        "INSERT INTO rating_produk (customer_id, produk_id, rating, ulasan)
+         VALUES (?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE rating = VALUES(rating), ulasan = VALUES(ulasan)"
+    );
+    $rStmt->bind_param("iiis", $userId, $produkId, $rating, $ulasan);
+    $ok = $rStmt->execute();
+
+    echo json_encode(['ok' => $ok, 'msg' => $ok ? 'Rating tersimpan!' : 'Gagal menyimpan rating']);
+    exit;
+}
+
+// ==========================================================
+// GUARD: cart harus ada sebelum checkout
+// ==========================================================
+
+if (empty($_SESSION['cart'])) {
+    header("Location: keranjang.php");
+    exit;
+}
 
 // Ambil data produk dari DB
 $cartItems = [];
@@ -40,16 +73,17 @@ while ($row = $res->fetch_assoc()) {
     $cartItems[] = ['id'=>$row['id'],'name'=>$row['name'],'price'=>$row['price'],'image'=>$row['image'],'qty'=>$qty,'subtotal'=>$subtotal];
 }
 
-$success = false;
-$error   = '';
+$success     = false;
+$transaksiId = 0;
+$error       = '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !isset($_POST['action'])) {
     $catatan = trim($_POST['catatan'] ?? '');
 
-    // Simpan transaksi utama ke tabel transaksi (sesuai sistem admin)
-    $tStmt = $conn->prepare("INSERT INTO transaksi (customer_id, total, status) VALUES (?, ?, 'pending')");
-    $tStmt->bind_param("id", $userId, $total);
-    $tSuccess = $tStmt->execute();
+    // Simpan transaksi utama ke tabel transaksi
+    $tStmt = $conn->prepare("INSERT INTO transaksi (customer_id, total, status, catatan) VALUES (?, ?, 'pending', ?)");
+    $tStmt->bind_param("ids", $userId, $total, $catatan);
+    $tSuccess    = $tStmt->execute();
     $transaksiId = $conn->insert_id;
 
     if ($tSuccess && $transaksiId) {
@@ -60,21 +94,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($cartItems as $item) {
             $dStmt->bind_param("iiid", $transaksiId, $item['id'], $item['qty'], $item['price']);
             $dStmt->execute();
-
             $sStmt->bind_param("ii", $item['qty'], $item['id']);
             $sStmt->execute();
         }
 
-        // Simpan juga ke orders & order_items jika tabel ada (dengan try-catch agar tidak menyebabkan fatal error)
+        // Simpan juga ke orders & order_items jika tabel ada
         try {
-            $chkCol = $conn->query("SHOW COLUMNS FROM orders LIKE 'total_price'");
+            $chkCol   = $conn->query("SHOW COLUMNS FROM orders LIKE 'total_price'");
             $totalCol = ($chkCol && $chkCol->num_rows > 0) ? 'total_price' : 'total';
-            $oStmt = $conn->prepare("INSERT INTO orders (user_id, $totalCol, status) VALUES (?, ?, 'pending')");
+            $oStmt    = $conn->prepare("INSERT INTO orders (user_id, $totalCol, status) VALUES (?, ?, 'pending')");
             if ($oStmt) {
                 $oStmt->bind_param("id", $userId, $total);
                 if ($oStmt->execute()) {
-                    $orderId = $conn->insert_id;
-                    $oiStmt = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)");
+                    $orderId  = $conn->insert_id;
+                    $oiStmt   = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, price) VALUES (?, ?, ?, ?)");
                     if ($oiStmt) {
                         foreach ($cartItems as $item) {
                             $oiStmt->bind_param("iiii", $orderId, $item['id'], $item['qty'], $item['price']);
@@ -84,15 +117,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         } catch (\Throwable $e) {
-            // Abaikan jika skema orders legacy berbeda, data utama transaksi & detail_transaksi sudah aman
+            // Abaikan jika skema orders legacy berbeda
         }
 
         $_SESSION['cart'] = [];
-        $success = true;
+        $success          = true;
+
+        // Simpan cartItems ke session sementara agar form rating bisa akses daftar produk
+        $_SESSION['last_order_items']    = $cartItems;
+        $_SESSION['last_transaksi_id']   = $transaksiId;
+
     } else {
         $error = "Terjadi kesalahan saat memproses pesanan. Silakan coba lagi.";
     }
 }
+
+// Ambil item terakhir dari session (untuk form rating setelah redirect)
+$ratingItems    = $_SESSION['last_order_items'] ?? $cartItems;
+$ratingTrxId    = $_SESSION['last_transaksi_id'] ?? $transaksiId;
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -114,14 +156,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .page-title { font-family: Georgia, serif; font-size: 42px; margin-bottom: 35px; }
 
         /* SUCCESS */
-        .success-card { background: #fffaf4; border: 1px solid #eadccd; border-radius: 20px; padding: 60px 40px; text-align: center; }
+        .success-card { background: #fffaf4; border: 1px solid #eadccd; border-radius: 20px; padding: 50px 40px; text-align: center; }
         .success-icon { font-size: 70px; margin-bottom: 20px; }
         .success-card h2 { font-family: Georgia, serif; font-size: 30px; margin-bottom: 12px; }
-        .success-card p { color: #806f63; font-size: 15px; margin-bottom: 30px; line-height: 1.7; }
+        .success-card > p { color: #806f63; font-size: 15px; margin-bottom: 30px; line-height: 1.7; }
         .btn-home { display: inline-block; background: #4b2e1f; color: white; padding: 14px 28px; border-radius: 25px; text-decoration: none; font-weight: bold; margin: 0 6px; transition: background 0.2s; }
         .btn-home:hover { background: #7b4a2d; }
         .btn-outline { display: inline-block; background: white; color: #4b2e1f; border: 1.5px solid #ddd0c5; padding: 13px 26px; border-radius: 25px; text-decoration: none; font-weight: bold; margin: 0 6px; transition: background 0.2s; }
         .btn-outline:hover { background: #f8f2e9; }
+
+        /* RATING SECTION */
+        .rating-section { margin-top: 36px; border-top: 1px solid #eadccd; padding-top: 32px; text-align: left; }
+        .rating-section h3 { font-family: Georgia, serif; font-size: 20px; margin-bottom: 6px; text-align: center; }
+        .rating-section .rating-sub { text-align: center; color: #806f63; font-size: 13px; margin-bottom: 24px; }
+
+        .rating-item { background: white; border: 1px solid #eadccd; border-radius: 16px; padding: 20px 22px; margin-bottom: 14px; }
+        .rating-item-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .rating-item-img { width: 50px; height: 50px; object-fit: cover; border-radius: 10px; background: #eadccd; flex-shrink: 0; }
+        .rating-item-name { font-weight: bold; font-size: 15px; }
+        .rating-item-qty { color: #806f63; font-size: 12px; margin-top: 2px; }
+
+        /* STAR SELECTOR */
+        .stars { display: flex; gap: 6px; margin-bottom: 10px; flex-direction: row-reverse; justify-content: flex-end; }
+        .stars input { display: none; }
+        .stars label { font-size: 28px; cursor: pointer; color: #d9cfc6; transition: color 0.15s; }
+        .stars input:checked ~ label,
+        .stars label:hover,
+        .stars label:hover ~ label { color: #e8a930; }
+
+        .ulasan-input { width: 100%; padding: 10px 13px; border: 1px solid #ddd0c5; border-radius: 10px; font-size: 13px; font-family: inherit; outline: none; resize: vertical; min-height: 60px; transition: border 0.2s; }
+        .ulasan-input:focus { border-color: #a45d32; }
+
+        .btn-rate { margin-top: 10px; background: #4b2e1f; color: white; border: none; padding: 10px 22px; border-radius: 20px; font-size: 13px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        .btn-rate:hover { background: #7b4a2d; }
+        .btn-rate:disabled { background: #bbb; cursor: default; }
+
+        .rate-status { font-size: 12px; margin-top: 8px; min-height: 18px; }
+        .rate-status.ok  { color: #2e7d32; }
+        .rate-status.err { color: #c62828; }
 
         /* LAYOUT */
         .checkout-layout { display: grid; grid-template-columns: 1fr 360px; gap: 30px; align-items: start; }
@@ -139,7 +211,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         /* RIGHT COL */
         .right-col { display: flex; flex-direction: column; gap: 20px; }
-
         .form-card { background: #fffaf4; border: 1px solid #eadccd; border-radius: 20px; padding: 25px; }
         .form-card h3 { font-family: Georgia, serif; font-size: 18px; margin-bottom: 18px; }
         .form-group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 7px; }
@@ -183,6 +254,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </p>
             <a href="../index.php" class="btn-home">🏠 Kembali ke Home</a>
             <a href="menu.php" class="btn-outline">Pesan lagi</a>
+
+            <!-- ============================================
+                 RATING INLINE
+            ============================================ -->
+            <div class="rating-section">
+                <h3>⭐ Beri Rating</h3>
+                <p class="rating-sub">Bagaimana pesananmu? Yuk beri rating untuk setiap produk!</p>
+
+                <?php foreach ($ratingItems as $item): ?>
+                <div class="rating-item" id="rating-block-<?= $item['id'] ?>">
+                    <div class="rating-item-head">
+                        <img class="rating-item-img"
+                             src="<?= htmlspecialchars($item['image'] ?: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=200') ?>"
+                             alt="<?= htmlspecialchars($item['name']) ?>">
+                        <div>
+                            <div class="rating-item-name"><?= htmlspecialchars($item['name']) ?></div>
+                            <div class="rating-item-qty"><?= $item['qty'] ?>× · Rp<?= number_format($item['price'], 0, ',', '.') ?></div>
+                        </div>
+                    </div>
+
+                    <!-- Bintang (flex row-reverse trick: klik bintang ke-N = highlight N ke bawah) -->
+                    <div class="stars" id="stars-<?= $item['id'] ?>">
+                        <?php for ($s = 5; $s >= 1; $s--): ?>
+                        <input type="radio" name="rating_<?= $item['id'] ?>" id="star<?= $s ?>_<?= $item['id'] ?>" value="<?= $s ?>">
+                        <label for="star<?= $s ?>_<?= $item['id'] ?>" title="<?= $s ?> bintang">★</label>
+                        <?php endfor; ?>
+                    </div>
+
+                    <textarea
+                        class="ulasan-input"
+                        id="ulasan-<?= $item['id'] ?>"
+                        placeholder="Tulis ulasan (opsional)..."
+                    ></textarea>
+
+                    <br>
+                    <button
+                        class="btn-rate"
+                        onclick="submitRating(<?= $item['id'] ?>, <?= $ratingTrxId ?>)"
+                        id="btn-rate-<?= $item['id'] ?>"
+                    >Kirim Rating</button>
+                    <div class="rate-status" id="status-<?= $item['id'] ?>"></div>
+                </div>
+                <?php endforeach; ?>
+            </div>
         </div>
 
     <?php else: ?>
@@ -258,6 +373,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 </div>
 
+<script>
+async function submitRating(produkId, transaksiId) {
+    const radioGroup = document.querySelectorAll(`input[name="rating_${produkId}"]`);
+    let rating = 0;
+    radioGroup.forEach(r => { if (r.checked) rating = parseInt(r.value); });
+
+    const ulasan = document.getElementById(`ulasan-${produkId}`).value.trim();
+    const statusEl = document.getElementById(`status-${produkId}`);
+    const btnEl    = document.getElementById(`btn-rate-${produkId}`);
+
+    if (rating === 0) {
+        statusEl.textContent = '⚠️ Pilih bintang dulu ya!';
+        statusEl.className   = 'rate-status err';
+        return;
+    }
+
+    btnEl.disabled     = true;
+    statusEl.textContent = 'Menyimpan...';
+    statusEl.className   = 'rate-status';
+
+    try {
+        const fd = new FormData();
+        fd.append('action',       'submit_rating');
+        fd.append('transaksi_id', transaksiId);
+        fd.append('produk_id',    produkId);
+        fd.append('rating',       rating);
+        fd.append('ulasan',       ulasan);
+
+        const res  = await fetch('pesanan.php', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        if (data.ok) {
+            statusEl.textContent = '✅ ' + data.msg;
+            statusEl.className   = 'rate-status ok';
+
+            // Disable semua input di block ini
+            document.getElementById(`rating-block-${produkId}`)
+                .querySelectorAll('input, textarea, button')
+                .forEach(el => el.disabled = true);
+        } else {
+            statusEl.textContent = '❌ ' + data.msg;
+            statusEl.className   = 'rate-status err';
+            btnEl.disabled       = false;
+        }
+    } catch(e) {
+        statusEl.textContent = '❌ Koneksi gagal, coba lagi.';
+        statusEl.className   = 'rate-status err';
+        btnEl.disabled       = false;
+    }
+}
+</script>
+
 </body>
 </html>
-
