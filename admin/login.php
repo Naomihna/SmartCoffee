@@ -5,6 +5,8 @@
 // ADMIN - LOGIN
 // ==========================================================
 
+// Gunakan session terpisah khusus admin (tidak bentrok dengan session user)
+session_name('SMARTCOFFEE_ADMIN');
 session_start();
 
 require_once "../config/database.php";
@@ -24,6 +26,7 @@ if (isset($_GET['status']) && $_GET['status'] === 'logout') {
         session_unset();
         session_destroy();
         // Mulai ulang session baru agar pesan logout bisa ditampilkan
+        session_name('SMARTCOFFEE_ADMIN');
         session_start();
     }
     $logoutMessage = "Anda telah berhasil keluar dari panel admin.";
@@ -60,12 +63,9 @@ if (isset($_POST['login'])) {
 
     if ($admin && password_verify($password, $admin['password'])) {
 
-        // Login berhasil
+        // Login berhasil — simpan HANYA data admin (tidak campur dengan session user)
         $_SESSION['admin_id']   = $admin['id'];
         $_SESSION['admin_name'] = $admin['name'];
-        $_SESSION['user_id']    = $admin['id'];
-        $_SESSION['user_name']  = $admin['name'];
-        $_SESSION['user_role']  = 'admin';
 
         header("Location: index.php");
         exit;

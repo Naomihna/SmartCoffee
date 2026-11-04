@@ -13,13 +13,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Jika user sudah login, redirect ke halaman yang sesuai
+// Jika user sudah login, redirect ke halaman utama
 if (isset($_SESSION['user_id'])) {
-    if (isset($_SESSION['admin_id'])) {
-        header("Location: admin/index.php");
-    } else {
-        header("Location: index.php");
-    }
+    header("Location: index.php");
     exit;
 }
 
@@ -73,25 +69,7 @@ if (isset($_POST['login'])) {
             // REDIRECT BERDASARKAN ROLE
             // ==================================================
 
-            if ($user['role'] === 'admin') {
-
-                // Set session admin agar auth_check.php admin mengenali
-                $_SESSION['admin_id']   = $user['id'];
-                $_SESSION['admin_name'] = $user['name'];
-
-                // Admin masuk dashboard
-                header("Location: admin/index.php");
-
-            } else {
-
-                // Pastikan session admin bersih jika login sebagai customer
-                unset($_SESSION['admin_id']);
-                unset($_SESSION['admin_name']);
-
-                // Customer masuk home
-                header("Location: index.php");
-
-            }
+            header("Location: index.php");
 
             exit;
 

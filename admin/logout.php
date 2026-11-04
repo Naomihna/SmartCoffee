@@ -5,6 +5,7 @@
 // ==========================================================
 
 if (session_status() === PHP_SESSION_NONE) {
+    session_name('SMARTCOFFEE_ADMIN');
     session_start();
 }
 
