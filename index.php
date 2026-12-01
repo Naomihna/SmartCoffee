@@ -1756,19 +1756,37 @@ function addToCart(productId) {
 
             </p>
 
-            <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid #e5d6c5;">
-                <p style="font-size: 12px; font-weight: bold; color: #a45d32; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px;">👥 Tim Pengembang</p>
-                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
-                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Hana Joma Naomi</span>
-                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Pinkan Mahira</span>
-                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Siti Nur Salwa</span>
-                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Muhammad Hasbi</span>
-                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Fikih Hidayatullah</span>
-                </div>
-            </div>
+                    </div>
 
+    </section>
+
+    <!-- TIM PENGEMBANG -->
+    <section style="padding: 20px 7% 75px; background: #f8f2e9;">
+        <div style="text-align: center; margin-bottom: 34px;">
+            <p style="color: #a45d32; font-size: 12px; font-weight: bold; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px;">MEET THE TEAM</p>
+            <h2 style="font-family: Georgia, serif; font-size: 32px; color: #23160e;">Tim <span style="color: #a45d32;">Pengembang</span></h2>
         </div>
-
+        <?php
+        $teamMembers = [
+            ['name' => 'Hana Joma Naomi', 'role' => 'Project Lead, Full-Stack & AI Integration', 'photo' => 'assets/images/team/hana.jpg', 'lead' => true],
+            ['name' => 'Pinkan Mahira', 'role' => 'UI/UX Designer & Frontend Developer', 'photo' => 'assets/images/team/pinkan.jpg', 'lead' => false],
+            ['name' => 'Siti Nur Salwa', 'role' => 'Data Science & Analytics', 'photo' => 'assets/images/team/salwa.jpg', 'lead' => false],
+            ['name' => 'Muhammad Hasbi', 'role' => 'Backend & Database Engineer', 'photo' => 'assets/images/team/hasbi.jpg', 'lead' => false],
+            ['name' => 'Fikih Hidayatullah', 'role' => 'Quality Assurance & Documentation', 'photo' => 'assets/images/team/fikih.jpg', 'lead' => false],
+        ];
+        ?>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px; max-width: 1150px; margin: 0 auto;">
+            <?php foreach ($teamMembers as $tm): ?>
+                <div style="background: #fffaf4; border: 1px solid <?= $tm['lead'] ? '#a45d32' : '#eadccd'; ?>; border-radius: 20px; padding: 24px 18px; text-align: center; box-shadow: 0 8px 24px rgba(65,38,20,0.06); position: relative;">
+                    <?php if ($tm['lead']): ?>
+                        <span style="position: absolute; top: 12px; right: 12px; background: #4b2e1f; color: #e9c9a7; font-size: 10px; font-weight: bold; padding: 4px 9px; border-radius: 12px;">⭐ Tugas Utama</span>
+                    <?php endif; ?>
+                    <img src="<?= htmlspecialchars($tm['photo']); ?>" alt="<?= htmlspecialchars($tm['name']); ?>" style="width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid <?= $tm['lead'] ? '#a45d32' : '#eadccd'; ?>; margin: 0 auto 14px; display: block; background: #f1e6d9;" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=' + encodeURIComponent('<?= $tm['name']; ?>') + '&background=4b2e1f&color=e9c9a7&size=200';">
+                    <h3 style="font-size: 15.5px; color: #23160e; margin-bottom: 6px; font-family: Georgia, serif;"><?= htmlspecialchars($tm['name']); ?></h3>
+                    <p style="font-size: 12px; color: #7d6b5e; line-height: 1.5; margin: 0;"><?= htmlspecialchars($tm['role']); ?></p>
+                </div>
+            <?php endforeach; ?>
+        </div>
     </section>
 
 
