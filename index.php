@@ -47,6 +47,10 @@ $queryReviews = mysqli_query($conn, "
     LIMIT 6
 ");
 
+$reviewStatsRow = mysqli_fetch_assoc(mysqli_query($conn, "SELECT COALESCE(ROUND(AVG(rating), 1), 5.0) AS avg_rating, COUNT(*) AS total_reviews FROM rating_produk"));
+$avgAllRating = $reviewStatsRow['avg_rating'] ?? 5.0;
+$totalAllReviews = (int) ($reviewStatsRow['total_reviews'] ?? 0);
+
 ?>
 
 <!DOCTYPE html>
@@ -1164,6 +1168,104 @@ $queryReviews = mysqli_query($conn, "
             margin: 0;
         }
 
+        /* ==========================================
+           REVIEWS SECTION (CLASSY & INTERACTIVE)
+        =========================================== */
+        .reviews-section {
+            padding: 80px 7% 85px;
+            background: linear-gradient(180deg, #fffaf4 0%, #f8f2e9 100%);
+            border-top: 1px solid #eadccd;
+            border-bottom: 1px solid #eadccd;
+            scroll-margin-top: 75px;
+        }
+        .review-summary-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            background: white;
+            border: 1px solid #e6d5c3;
+            padding: 10px 24px;
+            border-radius: 40px;
+            box-shadow: 0 6px 20px rgba(65,38,20,0.05);
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .review-filter-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 36px;
+        }
+        .rev-filter-btn {
+            background: white;
+            border: 1px solid #ddcdbd;
+            color: #5e493b;
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .rev-filter-btn:hover, .rev-filter-btn.active {
+            background: #4b2e1f;
+            color: #fffaf4;
+            border-color: #4b2e1f;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(75,46,31,0.16);
+        }
+        .reviews-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+            gap: 24px;
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+        .review-card {
+            background: white;
+            border: 1px solid #eadccd;
+            border-radius: 22px;
+            padding: 26px;
+            box-shadow: 0 8px 24px rgba(75, 46, 31, 0.04);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+        }
+        .review-card::after {
+            content: "”";
+            position: absolute;
+            top: 12px;
+            right: 22px;
+            font-family: Georgia, serif;
+            font-size: 72px;
+            line-height: 1;
+            color: rgba(164, 93, 50, 0.08);
+            pointer-events: none;
+        }
+        .review-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 34px rgba(75, 46, 31, 0.1);
+            border-color: #c89b6e;
+        }
+        .review-quote {
+            color: #4b382a;
+            font-size: 13.8px;
+            line-height: 1.7;
+            font-style: italic;
+            margin-bottom: 20px;
+            background: #fdf9f4;
+            padding: 14px 16px;
+            border-radius: 14px;
+            border-left: 3px solid #d4a373;
+            position: relative;
+            z-index: 1;
+        }
+
     </style>
 
 </head>
@@ -1212,6 +1314,21 @@ document.addEventListener("click", function(event) {
 // ==========================================================
 // TAMBAH PRODUK KE KERANJANG
 // ==========================================================
+
+function filterHomeReviews(star, btn) {
+    document.querySelectorAll('.rev-filter-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('#homeReviewsGrid .review-card').forEach(card => {
+        const r = parseInt(card.getAttribute('data-rating'));
+        if (star === 'all') {
+            card.style.display = 'flex';
+        } else if (star === 3) {
+            card.style.display = (r <= 3) ? 'flex' : 'none';
+        } else {
+            card.style.display = (r === star) ? 'flex' : 'none';
+        }
+    });
+}
 
 function addToCart(productId) {
 
@@ -1645,78 +1762,79 @@ function addToCart(productId) {
     <!-- ==========================================
          HASIL RATING & ULASAN PELANGGAN
     =========================================== -->
-        <section class="reviews-section" id="rating" style="padding: 75px 7%; background: #fffaf4; border-top: 1px solid #eadccd; border-bottom: 1px solid #eadccd; scroll-margin-top: 60px;">
+    <section class="reviews-section" id="rating">
 
-        <div class="section-heading" style="text-align: center; margin-bottom: 45px;">
+        <div class="section-heading" style="text-align: center; margin-bottom: 22px;">
             <p class="section-label" style="color: #a45d32; font-size: 11px; font-weight: bold; letter-spacing: 3px; margin-bottom: 8px;">
                 CUSTOMER EXPERIENCES
             </p>
             <h2 style="font-family: Georgia, serif; font-size: 38px; color: #3b2519; margin-bottom: 10px;">
                 Hasil Rating & Ulasan <span>Pelanggan ⭐</span>
             </h2>
-            <p style="color: #806f63; font-size: 14.5px; max-width: 580px; margin: 0 auto 16px; line-height: 1.6;">
+            <p style="color: #806f63; font-size: 14.5px; max-width: 580px; margin: 0 auto 20px; line-height: 1.6;">
                 Cita rasa kopi terbaik dan pengalaman nyata yang dirasakan oleh pelanggan setia Old Money Coffee.
             </p>
 
-            <div style="display: inline-flex; align-items: center; gap: 12px; background: white; border: 1px solid #ebdcd0; padding: 8px 22px; border-radius: 30px; box-shadow: 0 4px 15px rgba(65,38,20,0.04);">
-                <span style="font-size: 17px; color: #e8a930; font-weight: bold;">⭐ 4.8 / 5.0</span>
-                <span style="color: #806f63; font-size: 13px;">Kepuasan Pelanggan</span>
-                <a href="user/rating.php" style="color: #a45d32; font-size: 12.5px; font-weight: bold; text-decoration: none; padding-left: 6px; border-left: 1px solid #ebdcd0;">
+            <div class="review-summary-bar">
+                <span style="font-size: 17px; color: #e8a930; font-weight: bold;">⭐ <?= number_format((float)$avgAllRating, 1) ?> / 5.0</span>
+                <span style="color: #806f63; font-size: 13px;">Dari <?= $totalAllReviews ?> Ulasan Terverifikasi</span>
+                <a href="user/rating.php" style="color: #a45d32; font-size: 12.5px; font-weight: bold; text-decoration: none; padding-left: 12px; border-left: 1px solid #ebdcd0;">
                     Lihat Semua Ulasan →
                 </a>
             </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; max-width: 1150px; margin: 0 auto;">
+        <!-- Filter Bintang Interaktif -->
+        <div class="review-filter-bar">
+            <button type="button" class="rev-filter-btn active" onclick="filterHomeReviews('all', this)">Semua Ulasan</button>
+            <button type="button" class="rev-filter-btn" onclick="filterHomeReviews(5, this)">★★★★★ (5)</button>
+            <button type="button" class="rev-filter-btn" onclick="filterHomeReviews(4, this)">★★★★☆ (4)</button>
+            <button type="button" class="rev-filter-btn" onclick="filterHomeReviews(3, this)">★★★☆☆ (≤3)</button>
+        </div>
 
+        <div class="reviews-grid" id="homeReviewsGrid">
             <?php if ($queryReviews && mysqli_num_rows($queryReviews) > 0): ?>
-                <?php while ($rev = mysqli_fetch_assoc($queryReviews)): ?>
-                    <div style="background: white; border: 1px solid #eadccd; border-radius: 20px; padding: 25px; box-shadow: 0 6px 20px rgba(75, 46, 31, 0.04); display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s;"
-                         onmouseover="this.style.transform='translateY(-4px)'; this.style.boxShadow='0 12px 28px rgba(75,46,31,0.08)';"
-                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 6px 20px rgba(75,46,31,0.04)';">
-
+                <?php while ($rev = mysqli_fetch_assoc($queryReviews)):
+                    $rScore = (int) $rev['rating'];
+                ?>
+                    <div class="review-card" data-rating="<?= $rScore ?>">
                         <div>
-                            <!-- Header Reviewer -->
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
                                 <div style="display: flex; align-items: center; gap: 12px;">
-                                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #4b2e1f; color: #fffaf4; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-weight: bold; font-size: 18px; flex-shrink: 0;">
+                                    <div style="width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #4b2e1f, #a45d32); color: #fffaf4; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-weight: bold; font-size: 18px; flex-shrink: 0; box-shadow: 0 4px 10px rgba(75,46,31,0.2);">
                                         <?= strtoupper(substr($rev['user_name'] ?? 'P', 0, 1)) ?>
                                     </div>
                                     <div>
-                                        <div style="font-weight: bold; font-size: 15px; color: #3b2519;">
+                                        <div style="font-weight: bold; font-size: 15px; color: #23160e;">
                                             <?= htmlspecialchars($rev['user_name'] ?? 'Customer') ?>
                                         </div>
-                                        <div style="font-size: 11px; color: #2e7d32; font-weight: 600;">
+                                        <div style="font-size: 11px; color: #2e7d32; font-weight: 600; margin-top: 2px;">
                                             ✓ Verified Buyer
                                         </div>
                                     </div>
                                 </div>
 
-                                <!-- Stars -->
-                                <div style="color: #e8a930; font-size: 16px; letter-spacing: 2px;">
-                                    <?= str_repeat('★', (int) $rev['rating']) . str_repeat('☆', 5 - (int) $rev['rating']) ?>
+                                <div style="background: #fff7e6; border: 1px solid #f5dfa6; padding: 4px 10px; border-radius: 14px; color: #d48806; font-size: 13.5px; font-weight: bold; letter-spacing: 1px;">
+                                    <?= str_repeat('★', $rScore) . str_repeat('☆', 5 - $rScore) ?>
                                 </div>
                             </div>
 
-                            <!-- Isi Ulasan -->
-                            <p style="color: #4b382a; font-size: 14px; line-height: 1.6; font-style: italic; margin-bottom: 18px; background: #fffdfa; padding: 12px 14px; border-radius: 10px; border: 1px solid #f4ebe1;">
+                            <p class="review-quote">
                                 "<?= htmlspecialchars($rev['ulasan'] ?: 'Memberikan rating ' . $rev['rating'] . ' bintang untuk menu ini.') ?>"
                             </p>
                         </div>
 
-                        <!-- Footer Review (Produk & Tanggal) -->
                         <div style="padding-top: 14px; border-top: 1px solid #f2e8dc; display: flex; align-items: center; justify-content: space-between; font-size: 12px;">
                             <span style="font-weight: bold; color: #a45d32; display: inline-flex; align-items: center; gap: 8px;">
                                 <?php if (!empty($rev['product_image'])): ?>
-                                    <img src="<?= htmlspecialchars($rev['product_image']) ?>" alt="<?= htmlspecialchars($rev['product_name']) ?>" style="width: 26px; height: 26px; border-radius: 6px; object-fit: cover;">
+                                    <img src="<?= htmlspecialchars($rev['product_image']) ?>" alt="<?= htmlspecialchars($rev['product_name']) ?>" style="width: 28px; height: 28px; border-radius: 7px; object-fit: cover; border: 1px solid #eadccd;">
                                 <?php endif; ?>
                                 <span>☕ <?= htmlspecialchars($rev['product_name'] ?? 'Menu Kopi') ?></span>
                             </span>
-                            <span style="color: #a09083;">
+                            <span style="color: #9b8a7d;">
                                 <?= !empty($rev['created_at']) ? date('d M Y', strtotime($rev['created_at'])) : 'Baru saja' ?>
                             </span>
                         </div>
-
                     </div>
                 <?php endwhile; ?>
             <?php else: ?>
@@ -1724,87 +1842,17 @@ function addToCart(productId) {
                     ☕ Belum ada ulasan yang masuk. Jadilah yang pertama memberikan rating setelah memesan!
                 </div>
             <?php endif; ?>
-
         </div>
 
-        <div style="text-align: center; margin-top: 38px;">
-            <a href="user/rating.php" style="display: inline-block; background: #4b2e1f; color: white; padding: 13px 32px; border-radius: 25px; text-decoration: none; font-weight: bold; font-size: 13.5px; transition: 0.2s;"
-               onmouseover="this.style.background='#7b4a2d';"
-               onmouseout="this.style.background='#4b2e1f';">
+        <div style="text-align: center; margin-top: 40px;">
+            <a href="user/rating.php" style="display: inline-block; background: #4b2e1f; color: white; padding: 13px 32px; border-radius: 25px; text-decoration: none; font-weight: bold; font-size: 13.5px; transition: 0.25s; box-shadow: 0 6px 18px rgba(75,46,31,0.2);"
+               onmouseover="this.style.background='#a45d32'; this.style.transform='translateY(-2px)';"
+               onmouseout="this.style.background='#4b2e1f'; this.style.transform='translateY(0)';">
                 ⭐ Buka Halaman Rating & Ulasan Lengkap →
             </a>
         </div>
 
-        <div class="section-heading" style="text-align: center; margin-bottom: 40px;">
-            <p class="section-label" style="color: #a45d32; font-size: 11px; font-weight: bold; letter-spacing: 3px; margin-bottom: 8px;">
-                CUSTOMER REVIEWS
-            </p>
-            <h2 style="font-family: Georgia, serif; font-size: 36px; color: #3b2519;">
-                Hasil Rating & Ulasan <span>Pelanggan ⭐</span>
-            </h2>
-            <p style="color: #806f63; font-size: 14px; max-width: 580px; margin: 12px auto 0; line-height: 1.6;">
-                Lihat apa kata para penikmat kopi mengenai cita rasa menu dan pengalaman mereka di Old Money Coffee.
-            </p>
-        </div>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;">
-
-            <?php if ($queryReviews && mysqli_num_rows($queryReviews) > 0): ?>
-                <?php while ($rev = mysqli_fetch_assoc($queryReviews)): ?>
-                    <div style="background: white; border: 1px solid #eadccd; border-radius: 18px; padding: 24px; box-shadow: 0 8px 24px rgba(75, 46, 31, 0.04); display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s;">
-
-                        <div>
-                            <!-- Header Reviewer -->
-                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px;">
-                                <div style="display: flex; align-items: center; gap: 12px;">
-                                    <div style="width: 44px; height: 44px; border-radius: 50%; background: #4b2e1f; color: #fffaf4; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-weight: bold; font-size: 18px; flex-shrink: 0;">
-                                        <?= strtoupper(substr($rev['user_name'] ?? 'P', 0, 1)) ?>
-                                    </div>
-                                    <div>
-                                        <div style="font-weight: bold; font-size: 15px; color: #3b2519;">
-                                            <?= htmlspecialchars($rev['user_name'] ?? 'Customer') ?>
-                                        </div>
-                                        <div style="font-size: 11px; color: #2e7d32; font-weight: 600;">
-                                            ✓ Verified Customer
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Stars -->
-                                <div style="color: #e8a930; font-size: 16px; letter-spacing: 2px;">
-                                    <?= str_repeat('★', (int) $rev['rating']) . str_repeat('☆', 5 - (int) $rev['rating']) ?>
-                                </div>
-                            </div>
-
-                            <!-- Isi Ulasan -->
-                            <p style="color: #4b382a; font-size: 14px; line-height: 1.6; font-style: italic; margin-bottom: 18px;">
-                                "<?= htmlspecialchars($rev['ulasan'] ?: 'Memberikan rating ' . $rev['rating'] . ' bintang untuk menu ini.') ?>"
-                            </p>
-                        </div>
-
-                        <!-- Footer Review (Produk & Tanggal) -->
-                        <div style="padding-top: 14px; border-top: 1px solid #f2e8dc; display: flex; align-items: center; justify-content: space-between; font-size: 12px;">
-                            <span style="font-weight: bold; color: #a45d32; display: inline-flex; align-items: center; gap: 5px;">
-                                ☕ <?= htmlspecialchars($rev['product_name'] ?? 'Menu Kopi') ?>
-                            </span>
-                            <span style="color: #a09083;">
-                                <?= !empty($rev['created_at']) ? date('d M Y', strtotime($rev['created_at'])) : 'Baru saja' ?>
-                            </span>
-                        </div>
-
-                    </div>
-                <?php endwhile; ?>
-            <?php else: ?>
-                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; background: white; border: 1px dashed #dfd0c3; border-radius: 16px; color: #806f63;">
-                    ☕ Belum ada ulasan yang masuk. Jadilah yang pertama memberikan rating setelah memesan!
-                </div>
-            <?php endif; ?>
-
-        </div>
-
     </section>
-
-
 
     <!-- ==========================================
          AI RECOMMENDATION
@@ -1994,6 +2042,21 @@ function addToCart(productId) {
     </footer>
 
 <script>
+
+function filterHomeReviews(star, btn) {
+    document.querySelectorAll('.rev-filter-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.querySelectorAll('#homeReviewsGrid .review-card').forEach(card => {
+        const r = parseInt(card.getAttribute('data-rating'));
+        if (star === 'all') {
+            card.style.display = 'flex';
+        } else if (star === 3) {
+            card.style.display = (r <= 3) ? 'flex' : 'none';
+        } else {
+            card.style.display = (r === star) ? 'flex' : 'none';
+        }
+    });
+}
 
 function addToCart(productId) {
 

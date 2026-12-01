@@ -12,7 +12,7 @@ require_once "database.php";
 $data = json_decode(file_get_contents("php://input"), true);
 
 $message = trim($data['message'] ?? '');
-$prefs   = $data['preferences'] ?? []; // Opsional: filter interaktif dari slider/chips
+$prefs   = $data['preferences'] ?? [];
 
 if ($message === '' && empty($prefs)) {
     echo json_encode([
@@ -24,7 +24,7 @@ if ($message === '' && empty($prefs)) {
 }
 
 // ======================================================
-// 2. AMBIL MENU & RATING REAL-TIME DARI DATABASE
+// 2. AMBIL MENU, RATING & DATA PENJUALAN REAL-TIME (DB)
 // ======================================================
 
 $query = mysqli_query(
@@ -43,11 +43,18 @@ $query = mysqli_query(
             p.rating,
             4.5
         ) AS avg_rating,
-        (SELECT COUNT(*) FROM rating_produk r WHERE r.produk_id = p.id) AS total_reviews
+        (SELECT COUNT(*) FROM rating_produk r WHERE r.produk_id = p.id) AS total_reviews,
+        COALESCE(
+            (SELECT SUM(dt.jumlah)
+             FROM detail_transaksi dt
+             JOIN transaksi t ON t.id = dt.transaksi_id
+             WHERE dt.produk_id = p.id AND t.status = 'selesai'),
+            0
+        ) AS total_terjual
      FROM products p
      LEFT JOIN categories c ON c.id = p.category_id
      WHERE p.stock > 0
-     ORDER BY p.price ASC"
+     ORDER BY total_terjual DESC, avg_rating DESC, p.id ASC"
 );
 
 $menu = [];
@@ -63,7 +70,8 @@ while ($row = mysqli_fetch_assoc($query)) {
         "image"         => $row['image'] ?? '',
         "stock"         => (int) $row['stock'],
         "avg_rating"    => (float) $row['avg_rating'],
-        "total_reviews" => (int) $row['total_reviews']
+        "total_reviews" => (int) $row['total_reviews'],
+        "total_terjual" => (int) $row['total_terjual']
     ];
 }
 
@@ -88,10 +96,10 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
     $rawMsg = trim($message);
     $msg    = strtolower($rawMsg);
 
-    // A. Tokenisasi sederhana (hapus tanda baca, pecah kata, filter stopwords)
+    // A. Tokenisasi sederhana
     $cleanText = preg_replace('/[^a-z0-9\s]/i', ' ', $msg);
     $rawTokens = array_values(array_filter(explode(' ', $cleanText), fn($t) => strlen($t) >= 2));
-    $stopwords = ['yang', 'dan', 'atau', 'untuk', 'buat', 'aku', 'saya', 'gua', 'gue', 'kamu', 'mau', 'lagi', 'ini', 'itu', 'ada', 'dong', 'nih', 'deh', 'ya', 'tolong', 'rekomendasi', 'rekomendasikan', 'kopi', 'minuman'];
+    $stopwords = ['yang', 'dan', 'atau', 'untuk', 'buat', 'aku', 'saya', 'gua', 'gue', 'kamu', 'mau', 'lagi', 'ini', 'itu', 'ada', 'dong', 'nih', 'deh', 'ya', 'tolong', 'rekomendasi', 'rekomendasikan', 'kopi', 'minuman', 'menu'];
     $tokens = array_values(array_diff($rawTokens, $stopwords));
     if (empty($tokens)) {
         $tokens = array_slice($rawTokens, 0, 5);
@@ -125,7 +133,26 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
         ];
     }
 
-    // D. Pertanyaan Daftar / List Menu
+    // D. Pertanyaan Cara Beli / Order / Checkout / Bantuan
+    if (preg_match('/\b(cara\s+(beli|pesan|order|checkout|bayar|pesen|belanja|rating|kasih\s+rating)|gimana\s+(beli|pesan|order|checkout|bayar|cara)|bagaimana\s+(cara|beli|pesan|order|checkout|bayar)|tutorial|panduan|bantuan|help)\b/i', $msg)) {
+        return [
+            "reply" => "🛒 **Panduan Cara Memesan di OldMoneyCoffee:**\n\n"
+                     . "1. **Login Akun:** Pastikan kamu sudah login (klik tombol **Login** di pojok kanan atas).\n"
+                     . "2. **Pilih Menu:** Buka halaman **Menu**, atau langsung klik tombol **🛒 + Keranjang** pada kartu rekomendasi **AI Barista**.\n"
+                     . "3. **Cek Keranjang:** Buka menu **Keranjang** untuk mengatur jumlah pesanan.\n"
+                     . "4. **Checkout & Catatan:** Klik checkout dan tambahkan **Catatan** khusus bila perlu (misalnya *less sugar* atau *extra ice*).\n"
+                     . "5. **Beri Rating & Ulasan:** Setelah pesanan dibuat, kamu bisa langsung memberikan bintang & ulasan pada menu yang dipesan ⭐\n\n"
+                     . "Mau langsung saya carikan menu yang pas buat kamu pesan sekarang?",
+            "recommendations" => [],
+            "intent" => "Order Guide / FAQ",
+            "tokens" => $tokens,
+            "negations" => $negations,
+            "weights" => ["faq_guide" => 1.0],
+            "top_scores" => []
+        ];
+    }
+
+    // E. Pertanyaan Daftar / List Menu
     if (preg_match('/(menu apa aja|daftar menu|list menu|ada apa aja|semua menu|pilihan menu|lihat menu)/i', $msg)) {
         $out = "☕ **Katalog Menu Aktif di Database Old Money Coffee:**\n\n";
         $grouped = [];
@@ -152,9 +179,11 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
         ];
     }
 
-    // E. Deteksi Niat & Feature Extraction (Gabungan Teks + Slider Preferences)
-    $isCheapest  = (bool) preg_match('/\b(paling murah|termurah|murah|hemat|terjangkau|budget|kantong|irit|terhemat|merakyat)\b/i', $msg);
-    $isExpensive = (bool) preg_match('/\b(paling mahal|termahal|mahal|premium|mewah|tertinggi|signature|eksklusif)\b/i', $msg);
+    // E. Deteksi Niat & Feature Extraction
+    $isBestSeller = (bool) preg_match('/\b(best\s*seller|bestseller|paling\s+laris|terlaris|laris|populer|paling\s+laku|laku|favorit|andalan|top\s+menu|paling\s+banyak\s+dibeli)\b/i', $msg);
+    $isTopRated   = (bool) preg_match('/\b(rating\s+tertinggi|paling\s+enak|terenak|terbaik|best\s+rating|bintang\s+5)\b/i', $msg);
+    $isCheapest   = (bool) preg_match('/\b(paling murah|termurah|murah|hemat|terjangkau|budget|kantong|irit|terhemat|merakyat)\b/i', $msg);
+    $isExpensive  = (bool) preg_match('/\b(paling mahal|termahal|mahal|premium|mewah|tertinggi|signature|eksklusif)\b/i', $msg);
 
     $isNonCoffee = $notCoffee || (bool) preg_match('/\b(bukan\s+(kopi|coffee)|non[ -]?(kopi|coffee)|selain\s+(kopi|coffee)|tanpa\s+(kopi|coffee)|matcha|tea|teh|cokelat|chocolate)\b/i', $msg);
     $isCoffee    = !$isNonCoffee && (bool) preg_match('/\b(kopi|coffee|ngopi|cappuccino|latte|espresso|americano)\b/i', $msg);
@@ -163,11 +192,12 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
     $isStrong = !$notBitter && (bool) preg_match('/\b(ngantuk|kantuk|begadang|melek|lembur|kuat|strong|pahit|hitam|espresso|fokus|energi|kerja)\b/i', $msg);
     $isSweet  = !$notSweet && (bool) preg_match('/\b(manis|sweet|gula|caramel|aren|syrup)\b/i', $msg);
     $isCreamy = !$notCreamy && (bool) preg_match('/\b(creamy|susu|milk|lembut|gurih|foam|halus)\b/i', $msg);
-    $isCold   = !$notCold && (bool) preg_match('/\b(dingin|segar|es|ice|fresh|haus|panas-panas|sejuk)\b/i', $msg);
+    $isHot    = $notCold || (bool) preg_match('/\b(panas|hangat|hot|warm)\b/i', $msg);
+    $isCold   = !$isHot && !$notCold && (bool) preg_match('/\b(dingin|segar|es|ice|fresh|haus|panas-panas|sejuk)\b/i', $msg);
 
     // Integrasi Slider Preferences jika dikirim dari UI
-    $prefStrong   = isset($prefs['strong']) ? (int) $prefs['strong'] : null;     // 1-5
-    $prefCreamy   = isset($prefs['creamy']) ? (int) $prefs['creamy'] : null;     // 1-5
+    $prefStrong   = isset($prefs['strong']) ? (int) $prefs['strong'] : null;
+    $prefCreamy   = isset($prefs['creamy']) ? (int) $prefs['creamy'] : null;
     $prefMaxPrice = isset($prefs['max_price']) ? (int) $prefs['max_price'] : null;
     $prefCategory = strtolower(trim($prefs['category'] ?? 'all'));
 
@@ -179,11 +209,15 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
     if ($prefStrong !== null && $prefStrong <= 2) $notBitter = true;
     if ($prefCreamy !== null && $prefCreamy >= 4) $isCreamy = true;
 
-    // Tentukan label Intent utama
+    // Label Intent utama
     $detectedIntent = "General Personalized Recommendation";
-    if ($isCheapest)       $detectedIntent = "Budget Optimization (Min Price)";
+    if ($isBestSeller)     $detectedIntent = "Best Seller / Sales Volume Ranking";
+    elseif ($isTopRated)   $detectedIntent = "Highest Customer Rating Ranking";
+    elseif ($isCheapest)   $detectedIntent = "Budget Optimization (Min Price)";
     elseif ($isExpensive)  $detectedIntent = "Premium / Signature Selection";
     elseif ($notBitter)    $detectedIntent = "Anti-Bitter / Mild Coffee Filtering";
+    elseif ($isHot)        $detectedIntent = "Hot / Warm Beverage Preference";
+    elseif ($isCold)       $detectedIntent = "Iced / Cold Beverage Preference";
     elseif ($isStrong)     $detectedIntent = "Energy Boost / High Caffeine";
     elseif ($isSweet)      $detectedIntent = "Sweet & Comfort Profile";
     elseif ($isCreamy)     $detectedIntent = "Creamy & Smooth Texture";
@@ -208,13 +242,15 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
         if (!empty($budgetFiltered)) $candidates = array_values($budgetFiltered);
     }
 
-    // F. Content-Based Weighted Scoring Algorithm
+    // F. Content-Based + Sales Popularity Weighted Scoring
     $weightsApplied = [
-        "base_rating_weight" => 4.0,
+        "sales_popularity"   => $isBestSeller ? 50 : 6,
+        "rating_weight"      => $isTopRated ? 25 : 4,
+        "hot_temp_match"     => $isHot ? 28 : 0,
+        "cold_temp_match"    => $isCold ? 25 : 0,
         "strong_match"       => $isStrong ? 25 : 0,
         "sweet_match"        => $isSweet ? 20 : 0,
         "creamy_match"       => $isCreamy ? 20 : 0,
-        "cold_match"         => $isCold ? 15 : 0,
         "anti_bitter_penalty"=> $notBitter ? -30 : 0,
         "budget_factor"      => $isCheapest ? 30 : 0,
         "premium_factor"     => $isExpensive ? 30 : 0,
@@ -223,20 +259,27 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
 
     $maxPriceInSet = max(array_map(fn($c) => $c['harga_num'], $candidates)) ?: 1;
     $minPriceInSet = min(array_map(fn($c) => $c['harga_num'], $candidates)) ?: 1;
+    $maxSoldInSet  = max(array_map(fn($c) => $c['total_terjual'], $candidates)) ?: 1;
 
     $scored = [];
     foreach ($candidates as $item) {
-        $rawScore = 20 + ($item['avg_rating'] * 4); // Base score + rating popularity (max ~40)
+        $salesNorm = ($maxSoldInSet > 0) ? ($item['total_terjual'] / $maxSoldInSet) : 0;
+        $rawScore  = 15 + ($item['avg_rating'] * ($isTopRated ? 12 : 4)) + ($salesNorm * ($isBestSeller ? 60 : 8));
         $matchedFeatures = [];
         $combined = strtolower($item['nama'] . ' ' . $item['deskripsi'] . ' ' . $item['flavor'] . ' ' . $item['kategori']);
 
         // Exact name match boost
         if (!empty($msg) && stripos($msg, strtolower($item['nama'])) !== false) {
-            $rawScore += 50;
+            $rawScore += 55;
             $matchedFeatures[] = "Exact Name Match";
         }
 
-        // Token overlap (TF-like matching)
+        // Best Seller badge
+        if ($item['total_terjual'] > 0 && ($isBestSeller || $salesNorm >= 0.7)) {
+            $matchedFeatures[] = "🔥 Terjual {$item['total_terjual']}x";
+        }
+
+        // Token overlap
         $tokenHits = 0;
         foreach ($tokens as $tk) {
             if (strpos($combined, $tk) !== false) {
@@ -248,12 +291,26 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
             $matchedFeatures[] = "Keyword Match ({$tokenHits})";
         }
 
-        // Feature vector matching
-        if ($isStrong) {
-            if (preg_match('/(strong|bold|espresso|americano|black|pekat)/i', $combined)) {
-                $rawScore += 25;
-                $matchedFeatures[] = "Strong / High Caffeine";
+        // Suhu: Panas vs Dingin
+        $isIcedItem = (bool) preg_match('/\b(ice|iced|cold|es|frappe|float)\b/i', $combined);
+        if ($isHot) {
+            if ($isIcedItem) {
+                $rawScore -= 40;
+            } else {
+                $rawScore += 28;
+                $matchedFeatures[] = "Disajikan Panas / Hangat";
             }
+        } elseif ($isCold) {
+            if ($isIcedItem || preg_match('/(fresh|dingin|segar)/i', $combined)) {
+                $rawScore += 25;
+                $matchedFeatures[] = "Refreshing / Iced";
+            }
+        }
+
+        // Karakter Rasa
+        if ($isStrong && preg_match('/(strong|bold|espresso|americano|black|pekat)/i', $combined)) {
+            $rawScore += 25;
+            $matchedFeatures[] = "Strong / High Caffeine";
         }
         if ($notBitter) {
             if (preg_match('/(strong|americano|pahit|espresso only)/i', $combined)) {
@@ -271,12 +328,8 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
             $rawScore += 20;
             $matchedFeatures[] = "Creamy Texture";
         }
-        if ($isCold && preg_match('/(ice|cold|es|fresh|dingin)/i', $combined)) {
-            $rawScore += 15;
-            $matchedFeatures[] = "Refreshing / Iced";
-        }
 
-        // Budget / Premium normalization
+        // Budget / Premium
         if ($isCheapest && $maxPriceInSet > $minPriceInSet) {
             $norm = 1 - (($item['harga_num'] - $minPriceInSet) / ($maxPriceInSet - $minPriceInSet));
             $rawScore += round($norm * 30);
@@ -303,14 +356,13 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
 
     usort($scored, fn($a, $b) => $b['raw_score'] <=> $a['raw_score']);
 
-    // Normalisasi ke persentase Match Score (65% - 99%)
     $topRaw = max(1, $scored[0]['raw_score']);
     $recommendations = [];
     $topScores = [];
 
     foreach (array_slice($scored, 0, 5) as $idx => $entry) {
-        $ratio = $entry['raw_score'] / $topRaw;
-        $matchPct = min(99, max(62, (int) round(65 + ($ratio * 32) - ($idx * 3))));
+        $ratio = max(0, $entry['raw_score']) / $topRaw;
+        $matchPct = min(99, max(60, (int) round(65 + ($ratio * 32) - ($idx * 3))));
         $topScores[] = [
             "nama"  => $entry['item']['nama'],
             "score" => $matchPct
@@ -326,12 +378,21 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
     $best = $recommendations[0];
     $alt  = $recommendations[1] ?? null;
 
-    // Susun narasi natural barista
+    // Susun narasi natural sesuai intent yang akurat
     $reason = "Memiliki skor kecocokan tertinggi (**{$best['match_score']}%**) berdasarkan profil rasa dan rating pelanggan.";
-    if ($isCheapest) {
+    if ($isBestSeller) {
+        $soldTxt = $best['total_terjual'] > 0 ? "terjual **{$best['total_terjual']} porsi** dengan " : "";
+        $reason = "Menu paling laris dan banyak dipesan pelanggan ({$soldTxt}rating **{$best['avg_rating']}★**, Match Score: **{$best['match_score']}%**).";
+    } elseif ($isTopRated) {
+        $reason = "Memiliki rating pelanggan tertinggi (**{$best['avg_rating']}★** dari {$best['total_reviews']} ulasan).";
+    } elseif ($isCheapest) {
         $reason = "Opsi paling ramah kantong dengan rasio harga-kualitas terbaik (Match Score: **{$best['match_score']}%**).";
     } elseif ($isExpensive) {
         $reason = "Varian signature premium terbaik kami dengan skor relevansi **{$best['match_score']}%**.";
+    } elseif ($isHot) {
+        $reason = "Pilihan terbaik untuk dinikmati **panas/hangat**, menghadirkan aroma kopi yang keluar maksimal (Match Score: **{$best['match_score']}%**).";
+    } elseif ($isCold) {
+        $reason = "Pilihan dingin yang segar dan nikmat untuk melepas dahaga (Match Score: **{$best['match_score']}%**).";
     } elseif ($notBitter) {
         $reason = "Racikan lembut tanpa rasa pahit berlebih — nyaman di lidah (Match Score: **{$best['match_score']}%**).";
     } elseif ($isStrong) {
@@ -364,19 +425,18 @@ function analyzeAndRecommend($message, $menu, $prefs = []) {
 }
 
 // ======================================================
-// 5. EKSEKUSI HYBRID ENGINE (OPENAI OPTIONAL + LOCAL NLP)
+// 5. EKSEKUSI HYBRID ENGINE
 // ======================================================
 
-// Selalu jalankan Local NLP & Scoring Engine agar metadata Data Science & Card Produk selalu tersedia
 $localResult = analyzeAndRecommend($message, $menu, $prefs);
 $reply       = $localResult['reply'];
-$engineName  = "Local NLP + Content-Based Filtering (PHP Engine)";
+$engineName  = "Local NLP + Sales & Content-Based Filtering (PHP Engine)";
 
 $apiKey = getenv("OPENAI_API_KEY") ?: "";
 if (!empty($apiKey) && $message !== '') {
     $menuText = "";
     foreach ($menu as $item) {
-        $menuText .= "- {$item['nama']} | {$item['harga']} | {$item['kategori']} | Flavor: {$item['flavor']} | Rating: {$item['avg_rating']}\n";
+        $menuText .= "- {$item['nama']} | {$item['harga']} | {$item['kategori']} | Flavor: {$item['flavor']} | Terjual: {$item['total_terjual']} | Rating: {$item['avg_rating']}\n";
     }
 
     $systemPrompt = "Kamu adalah AI Barista untuk OldMoneyCoffee. Gunakan HANYA menu dari database berikut:\n$menuText\nBerikan jawaban singkat, natural dalam Bahasa Indonesia, maksimal 2 rekomendasi terbaik.";
