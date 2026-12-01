@@ -1028,6 +1028,142 @@ $queryReviews = mysqli_query($conn, "
 
         }
 
+        /* ==========================================
+           TEAM SECTION (CLASSY & ANIMATED)
+        =========================================== */
+        .team-section {
+            padding: 80px 7% 90px;
+            background: linear-gradient(180deg, #f8f2e9 0%, #f2e6d8 100%);
+            border-top: 1px solid #eadccd;
+            scroll-margin-top: 85px;
+        }
+        .team-header {
+            text-align: center;
+            margin-bottom: 46px;
+        }
+        .team-eyebrow {
+            color: #a45d32;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+        .team-title {
+            font-family: Georgia, serif;
+            font-size: 36px;
+            color: #23160e;
+            margin-bottom: 10px;
+        }
+        .team-title span {
+            color: #a45d32;
+            font-style: italic;
+        }
+        .team-subtitle {
+            color: #7d6b5e;
+            font-size: 13.5px;
+            max-width: 540px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+        .team-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        @keyframes teamFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(22px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .team-card {
+            flex: 0 1 215px;
+            background: #fffaf4;
+            border: 1px solid #e6d6c4;
+            border-radius: 22px;
+            padding: 30px 20px 26px;
+            text-align: center;
+            box-shadow: 0 10px 28px rgba(65, 38, 20, 0.05);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+            opacity: 0;
+            animation: teamFadeUp 0.65s ease forwards;
+            position: relative;
+            overflow: hidden;
+        }
+        .team-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #a45d32, #d4a373);
+            transition: width 0.35s ease;
+            border-radius: 0 0 4px 4px;
+        }
+        .team-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 18px 38px rgba(65, 38, 20, 0.12);
+            border-color: #c89b6e;
+        }
+        .team-card:hover::before {
+            width: 65%;
+        }
+        .team-avatar-wrap {
+            width: 104px;
+            height: 104px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            padding: 4px;
+            background: linear-gradient(135deg, #d4a373, #4b2e1f);
+            transition: transform 0.35s ease;
+        }
+        .team-card:hover .team-avatar-wrap {
+            transform: scale(1.06);
+        }
+        .team-avatar-wrap img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+            background: #f1e6d9;
+            border: 2px solid #fffaf4;
+        }
+        .team-name {
+            font-family: Georgia, serif;
+            font-size: 16px;
+            color: #23160e;
+            margin-bottom: 10px;
+            letter-spacing: 0.2px;
+        }
+        .team-divider {
+            width: 32px;
+            height: 2px;
+            background: #d8c0a8;
+            margin: 0 auto 10px;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+        .team-card:hover .team-divider {
+            width: 52px;
+            background: #a45d32;
+        }
+        .team-role {
+            font-size: 12px;
+            color: #7a6658;
+            line-height: 1.55;
+            margin: 0;
+        }
+
     </style>
 
 </head>
@@ -1761,35 +1897,34 @@ function addToCart(productId) {
     </section>
 
     <!-- TIM PENGEMBANG -->
-    <section style="padding: 20px 7% 75px; background: #f8f2e9;">
-        <div style="text-align: center; margin-bottom: 34px;">
-            <p style="color: #a45d32; font-size: 12px; font-weight: bold; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px;">MEET THE TEAM</p>
-            <h2 style="font-family: Georgia, serif; font-size: 32px; color: #23160e;">Tim <span style="color: #a45d32;">Pengembang</span></h2>
+    <section class="team-section" id="team">
+        <div class="team-header">
+            <p class="team-eyebrow">MEET THE CREATORS</p>
+            <h2 class="team-title">Tim <span>Pengembang</span></h2>
+            <p class="team-subtitle">Kolaborasi di balik perancangan sistem, antarmuka, analitik data, dan kecerdasan buatan OldMoneyCoffee.</p>
         </div>
         <?php
         $teamMembers = [
-            ['name' => 'Hana Joma Naomi', 'role' => 'Full-Stack & AI Integration', 'photo' => 'assets/images/team/hana.jpg', 'lead' => false],
-            ['name' => 'Pinkan Mahira', 'role' => 'UI/UX Designer & Frontend Developer', 'photo' => 'assets/images/team/pinkan.jpg', 'lead' => false],
-            ['name' => 'Siti Nur Salwa', 'role' => 'Data Science & Analytics', 'photo' => 'assets/images/team/salwa.jpg', 'lead' => false],
-            ['name' => 'Muhammad Hasbi', 'role' => 'Backend & Database Engineer', 'photo' => 'assets/images/team/hasbi.jpg', 'lead' => false],
-            ['name' => 'Fikih Hidayatullah', 'role' => 'Quality Assurance & Documentation', 'photo' => 'assets/images/team/fikih.jpg', 'lead' => false],
+            ['name' => 'Hana Joma Naomi', 'role' => 'Full-Stack & AI Integration', 'photo' => 'assets/images/team/hana.jpg'],
+            ['name' => 'Pinkan Mahira', 'role' => 'UI/UX Designer & Frontend Developer', 'photo' => 'assets/images/team/pinkan.jpg'],
+            ['name' => 'Siti Nur Salwa', 'role' => 'Data Science & Analytics', 'photo' => 'assets/images/team/salwa.jpg'],
+            ['name' => 'Muhammad Hasbi', 'role' => 'Backend & Database Engineer', 'photo' => 'assets/images/team/hasbi.jpg'],
+            ['name' => 'Fikih Hidayatullah', 'role' => 'Quality Assurance & Documentation', 'photo' => 'assets/images/team/fikih.jpg'],
         ];
         ?>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px; max-width: 1150px; margin: 0 auto;">
-            <?php foreach ($teamMembers as $tm): ?>
-                <div style="background: #fffaf4; border: 1px solid <?= $tm['lead'] ? '#a45d32' : '#eadccd'; ?>; border-radius: 20px; padding: 24px 18px; text-align: center; box-shadow: 0 8px 24px rgba(65,38,20,0.06); position: relative;">
-                    <?php if ($tm['lead']): ?>
-                        <span style="position: absolute; top: 12px; right: 12px; background: #4b2e1f; color: #e9c9a7; font-size: 10px; font-weight: bold; padding: 4px 9px; border-radius: 12px;"></span>
-                    <?php endif; ?>
-                    <img src="<?= htmlspecialchars($tm['photo']); ?>" alt="<?= htmlspecialchars($tm['name']); ?>" style="width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid <?= $tm['lead'] ? '#a45d32' : '#eadccd'; ?>; margin: 0 auto 14px; display: block; background: #f1e6d9;" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=' + encodeURIComponent('<?= $tm['name']; ?>') + '&background=4b2e1f&color=e9c9a7&size=200';">
-                    <h3 style="font-size: 15.5px; color: #23160e; margin-bottom: 6px; font-family: Georgia, serif;"><?= htmlspecialchars($tm['name']); ?></h3>
-                    <p style="font-size: 12px; color: #7d6b5e; line-height: 1.5; margin: 0;"><?= htmlspecialchars($tm['role']); ?></p>
+        <div class="team-grid">
+            <?php foreach ($teamMembers as $idx => $tm): ?>
+                <div class="team-card" style="animation-delay: <?= number_format($idx * 0.1, 1); ?>s;">
+                    <div class="team-avatar-wrap">
+                        <img src="<?= htmlspecialchars($tm['photo']); ?>" alt="<?= htmlspecialchars($tm['name']); ?>" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=' + encodeURIComponent('<?= $tm['name']; ?>') + '&background=4b2e1f&color=e9c9a7&size=200';">
+                    </div>
+                    <h3 class="team-name"><?= htmlspecialchars($tm['name']); ?></h3>
+                    <div class="team-divider"></div>
+                    <p class="team-role"><?= htmlspecialchars($tm['role']); ?></p>
                 </div>
             <?php endforeach; ?>
         </div>
     </section>
-
-
 
     <!-- ==========================================
          FOOTER
