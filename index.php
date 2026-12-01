@@ -1768,7 +1768,7 @@ function addToCart(productId) {
         </div>
         <?php
         $teamMembers = [
-            ['name' => 'Hana Joma Naomi', 'role' => 'Project Lead, Full-Stack & AI Integration', 'photo' => 'assets/images/team/hana.jpg', 'lead' => true],
+            ['name' => 'Hana Joma Naomi', 'role' => 'Full-Stack & AI Integration', 'photo' => 'assets/images/team/hana.jpg', 'lead' => false],
             ['name' => 'Pinkan Mahira', 'role' => 'UI/UX Designer & Frontend Developer', 'photo' => 'assets/images/team/pinkan.jpg', 'lead' => false],
             ['name' => 'Siti Nur Salwa', 'role' => 'Data Science & Analytics', 'photo' => 'assets/images/team/salwa.jpg', 'lead' => false],
             ['name' => 'Muhammad Hasbi', 'role' => 'Backend & Database Engineer', 'photo' => 'assets/images/team/hasbi.jpg', 'lead' => false],
@@ -1779,7 +1779,7 @@ function addToCart(productId) {
             <?php foreach ($teamMembers as $tm): ?>
                 <div style="background: #fffaf4; border: 1px solid <?= $tm['lead'] ? '#a45d32' : '#eadccd'; ?>; border-radius: 20px; padding: 24px 18px; text-align: center; box-shadow: 0 8px 24px rgba(65,38,20,0.06); position: relative;">
                     <?php if ($tm['lead']): ?>
-                        <span style="position: absolute; top: 12px; right: 12px; background: #4b2e1f; color: #e9c9a7; font-size: 10px; font-weight: bold; padding: 4px 9px; border-radius: 12px;">⭐ Tugas Utama</span>
+                        <span style="position: absolute; top: 12px; right: 12px; background: #4b2e1f; color: #e9c9a7; font-size: 10px; font-weight: bold; padding: 4px 9px; border-radius: 12px;"></span>
                     <?php endif; ?>
                     <img src="<?= htmlspecialchars($tm['photo']); ?>" alt="<?= htmlspecialchars($tm['name']); ?>" style="width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid <?= $tm['lead'] ? '#a45d32' : '#eadccd'; ?>; margin: 0 auto 14px; display: block; background: #f1e6d9;" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=' + encodeURIComponent('<?= $tm['name']; ?>') + '&background=4b2e1f&color=e9c9a7&size=200';">
                     <h3 style="font-size: 15.5px; color: #23160e; margin-bottom: 6px; font-family: Georgia, serif;"><?= htmlspecialchars($tm['name']); ?></h3>
