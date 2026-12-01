@@ -1756,6 +1756,17 @@ function addToCart(productId) {
 
             </p>
 
+            <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid #e5d6c5;">
+                <p style="font-size: 12px; font-weight: bold; color: #a45d32; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 12px;">👥 Tim Pengembang</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Hana Joma Naomi</span>
+                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Pinkan Mahira</span>
+                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Siti Nur Salwa</span>
+                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Muhammad Hasbi</span>
+                    <span style="background: #fffaf4; border: 1px solid #ddcdbd; color: #4b2e1f; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;">Fikih Hidayatullah</span>
+                </div>
+            </div>
+
         </div>
 
     </section>
