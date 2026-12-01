@@ -248,10 +248,9 @@ $queryReviews = mysqli_query($conn, "
         </p>
 
         <div style="display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 30px;">
-            <a href="https://instagram.com/oldmoneycoffee" target="_blank" rel="noopener noreferrer" 
-               style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 10px 18px; border-radius: 25px; color: #fffaf4; text-decoration: none; font-size: 13px;">
+            <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 10px 18px; border-radius: 25px; color: #fffaf4; font-size: 13px; cursor: default;">
                 <span>📸</span> <strong>@oldmoneycoffee</strong>
-            </a>
+            </div>
             <a href="tel:+6281234567890" 
                style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 10px 18px; border-radius: 25px; color: #fffaf4; text-decoration: none; font-size: 13px;">
                 <span>📞</span> <strong>+62 812-3456-7890</strong>

@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 // ==========================================================
 // OLD MONEY COFFEE
@@ -354,7 +354,7 @@ $queryReviews = mysqli_query($conn, "
         /* Menu navigasi */
         .nav-menu {
             display: flex;
-            gap: 35px;
+            gap: 24px;
         }
 
         .nav-menu a {
@@ -1781,16 +1781,13 @@ function addToCart(productId) {
             <div style="display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 35px;">
                 
                 <!-- Instagram -->
-                <a href="https://instagram.com/oldmoneycoffee" target="_blank" rel="noopener noreferrer" 
-                   style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 12px 22px; border-radius: 30px; color: #fffaf4; text-decoration: none; font-size: 13.5px; transition: 0.3s;"
-                   onmouseover="this.style.background='rgba(233,201,167,0.15)'; this.style.borderColor='#e9c9a7';"
-                   onmouseout="this.style.background='rgba(255,255,255,0.06)'; this.style.borderColor='rgba(255,255,255,0.12)';">
+                <div style="display: inline-flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 12px 22px; border-radius: 30px; color: #fffaf4; font-size: 13.5px; cursor: default;">
                     <span style="font-size: 18px;">📸</span>
                     <div style="text-align: left;">
                         <span style="display: block; font-size: 10px; color: #a08c7e; text-transform: uppercase; letter-spacing: 1px;">Instagram</span>
                         <strong>@oldmoneycoffee</strong>
                     </div>
-                </a>
+                </div>
 
                 <!-- Telepon / WhatsApp -->
                 <a href="tel:+6281234567890" 
